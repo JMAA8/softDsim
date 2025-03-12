@@ -2,7 +2,7 @@
 
 Wir hosten unsere Dokumentation auf [Read The Docs](https://softdsim.readthedocs.io/). Alle Dokumente welche die Dokumentation benötigt finden sich im Verzeichnis `docs/`.
 
-## Ein Beispiel
+## Beispiel
 
 Ich möchte nun eine neue Doku-Seite darüber erstellen wie man Dokumentation schreibt (diese Seite hier). Dazu erstelle ich das Verzeichnis `docs/documentation` und darin eine neue Datei `how_to.md`. Das ist eine Markdown-Datei, ein sehr einfaches Format um Text zu schreiben, mehr dazu weiter unten. Du kannst dir die Datei `docs/documentation/how_to.md` ansehen um zu verstehen wie man Markdown schreibt.
 
