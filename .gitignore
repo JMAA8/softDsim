@@ -43,3 +43,6 @@ docs/_*
 */*.env
 
 backend/app/migrations/*
+
+.venv
+output.log

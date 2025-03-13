@@ -13,7 +13,7 @@ pip
 pluggy
 py
 pycodestyle
-pydantic
+pydantic==1.*
 pymongo==3.12.3
 pyparsing
 pytest
