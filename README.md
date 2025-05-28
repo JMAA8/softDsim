@@ -2,7 +2,7 @@
 
 IT Project Management Simulation Web Application
 
-[Dokumentation](https://softdsim.readthedocs.io/en/latest/)
+[Dokumentation](https://softdsim-docs.readthedocs.io)
 
 ## Abstract
 
