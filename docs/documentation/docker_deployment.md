@@ -37,7 +37,7 @@ docker compose -f docker/docker-compose.yml up -d
 ```
 
 * Backend API: <http://localhost:8000/>  
-* Frontend UI: <http://localhost/>
+* Frontend UI: <http://localhost:80/>
 
 Shut everything down (and delete the database volume) with:
 
@@ -55,6 +55,11 @@ docker compose -f docker/docker-compose.yml down
 If only the **backend** is needed, you can run:
 ```console
 docker compose -f docker/docker-compose.yml up -d backend
+```
+
+If only the **database** is needed, you can run:
+```console
+docker compose -f docker/docker-compose.yml up -d maria_application_db mongo_template_db
 ```
 
 ---
