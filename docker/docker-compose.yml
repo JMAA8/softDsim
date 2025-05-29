@@ -1,6 +1,6 @@
 services:
   maria_application_db:
-    image: mariadb
+    image: mariadb:latest
     restart: always
     ports:
       - 3306:3306
@@ -14,7 +14,7 @@ services:
 
 
   mongo_template_db:
-    image: mongo
+    image: mongo:latest
     ports:
       - 27017:27017
     environment:
