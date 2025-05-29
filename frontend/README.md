@@ -75,7 +75,8 @@ npm install --legacy-peer-deps
    npm start
    ```
 
-   Opens <http://localhost:3000>. Changes under `src/` trigger instant refresh.
+   Opens <http://localhost:3000>. 
+   Changes under `src/` trigger instant refresh.
 
 2. **Run tests** continuously:
 

@@ -14,8 +14,8 @@ Die Installation aller benötigter Bibliotheken geschieht mittels `pip` über de
 ```bash
 pip install -r requirements.txt
 ```
-Eines der Requirments ist `mysqlclient`, dieses benötigt einen mysql-cleint auf dem lokalen System. 
-[Auf der pypi Seite von mysqlclient]( https://pypi.org/project/mysqlclient/) findet sich dazu eine erklärung. 
+Eines der Requirements ist `mysqlclient`, dieses benötigt einen mysql-client auf dem lokalen System. 
+[Auf der pypi Seite von mysqlclient](https://pypi.org/project/mysqlclient/) findet sich dazu eine erklärung. 
 
 
 ## Datenbank
@@ -24,7 +24,7 @@ Die Datenbank, die von der Webanwendung genutzt wird, ist die SQL Datenbank [mar
 
 ### Docker
 
-Siehe die Dokumantation zur [Docker-Installation](https://softdsim-docs.readthedocs.io/en/latest/documentation/docker_deployment.html) für eine einfache Installation der Datenbank mit Docker. Diese ist die empfohlene Variante, da sie am einfachsten zu installieren ist und keine weiteren Abhängigkeiten benötigt.
+Siehe die Dokumentation zur [Docker-Installation](https://softdsim-docs.readthedocs.io/en/latest/documentation/docker_deployment.html) für eine einfache Installation der Datenbank mit Docker. Diese ist die empfohlene Variante, da sie am einfachsten zu installieren ist und keine weiteren Abhängigkeiten benötigt.
 
 #### TLDR: Docker-Compose
 
@@ -41,7 +41,7 @@ Die Environment Variablen enthalten wichtige Informationen über die lokale Konf
 - `SECRET_KEY` Dies ist der Schlüssel, den Django zu Verschlüsselung nutzt. Dieser kann frei definiert werden und kann z. B. mit [djecrety.ir](https://djecrety.ir/) generiert werden.
 - `DATABASE_NAME` Der Name der Datenbank, die Django in der mariaDB erstellt. Muss identisch sein zum DB Namen der in der docker-compose angegeben wurde (im develop-Branch ist das `maria_application_db`). 
 - `DATABASE_HOST` Den Host der Datenbank. Dieser ist essenziell und hängt von der Konfiguration der Datenbank ab. Wird zur Entwicklung wir die Datenbank auf dem localhost gehostet (zb mit Docker), dann ist der Host `127.0.0.1`. Bei einer Cloud gehosteten Datenbank kann der Host über das Cloud-Dashboard eingesehen werden.
-- `DATABASE_PORT` Der Port, auf dem die Datenbank läuft. MongoDB sollte i.d.R. auf dem Port `3306` laufen. Läuft die DB auf eine Cloud-Datenbank, dessen URI keinen Port enthält, dann muss diese Variable weggelassen werden.
+- `DATABASE_PORT` Der Port, auf dem die Datenbank läuft. MariaDB sollte i.d.R. auf dem Port `3306` laufen. Läuft die DB auf eine Cloud-Datenbank, dessen URI keinen Port enthält, dann muss diese Variable weggelassen werden.
 - `DATABASE_USER` Der Username des Datenbank-Users. Bei der Nutztung von der docker-compose Datei ist dies der dort unter `MYSQL_USER` angegebene Name (deafult ist `demo`). Bei einer Cloud Datenbank muss auf Atlas ein User erzeugt werden und der name dann hier eingetragen werden.
 - `DATABASE_PASS` Das Passwort des Datenbank-Users. Bei der Nutztung von der docker-compose Datei ist dies der dort unter `MYSQL_PASSWORD` angegebene Passwort (deafult ist `demo`)`
 
