@@ -1,0 +1,17 @@
+FROM python:3.10
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+WORKDIR /home/app/webapp
+
+# Install netcat
+RUN apt-get update && apt-get install -y netcat-openbsd
+
+# Install requirements
+COPY ./backend /home/app/webapp/backend
+RUN pip install -r /home/app/webapp/backend/requirements.txt
+
+# Entrypoint
+COPY ./docker/entrypoint-backend.sh /
+RUN chmod +x /entrypoint-backend.sh
+EXPOSE 8000
+CMD /entrypoint-backend.sh

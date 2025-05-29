@@ -2,10 +2,11 @@ Welcome to SoftDsim's documentation!
 ====================================
 
 .. toctree::
-   :maxdepth: 1
+    :maxdepth: 1
 
-   documentation/how_to_docs.md
-   api/rest.md
+    documentation/how_to_docs.md
+    documentation/docker_deployment.md
+    api/rest.md
 
 Indices and tables
 ==================
