@@ -1,0 +1,60 @@
+services:
+  maria_application_db:
+    image: mariadb:latest
+    restart: always
+    ports:
+      - 3306:3306
+    volumes:
+      - maria_store:/data/db
+    environment:
+      - MYSQL_ROOT_PASSWORD=root
+      - MYSQL_PASSWORD=demo
+      - MYSQL_USER=demo
+      - MYSQL_DATABASE=sim
+
+
+  mongo_template_db:
+    image: mongo:latest
+    ports:
+      - 27017:27017
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=demo
+      - MONGO_INITDB_ROOT_PASSWORD=demo
+
+
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+    restart: always
+    ports:
+      - 8000:8000
+    depends_on:
+      - maria_application_db
+      - mongo_template_db
+    volumes:
+      - maria_store:/home/app/webapp/backend/database/maria_store
+    environment:
+      - MONGO_URL=mongodb://demo:demo@mongo_template_db:27017/
+      - MARIADB_HOST=maria_application_db
+      - MARIADB_USER=demo
+      - MARIADB_PASSWORD=demo
+      - MARIADB_DATABASE=sim
+      - DJANGO_SUPERUSER_USERNAME=admin
+      - DJANGO_SUPERUSER_EMAIL=admin@example.com
+      - DJANGO_SUPERUSER_PASSWORD=admin
+
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.frontend
+    restart: always
+    ports:
+      - 80:80
+    depends_on:
+      - backend
+
+
+volumes:
+  maria_store:

@@ -8,7 +8,7 @@ Our documentation is hosted on [Read The Docs](https://readthedocs.org/). All so
 Suppose you want to create a new documentation page (such as this one) explaining how to write documentation. You would start by creating a new directory `docs/documentation` and then add a new file named `how_to.md`. This file uses Markdown, a lightweight markup language for writing formatted text. For guidance, you can refer to the existing file `docs/documentation/how_to.md`.
 
 
-## Im Inhaltsverzeichnis Hinzufügen
+## Adding to the Table of Contents
 
 Next, include your new file in the table of contents by editing `docs/index.rst`. Add the relative path of your file like so:
 
