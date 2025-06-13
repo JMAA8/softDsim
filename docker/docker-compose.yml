@@ -1,26 +1,29 @@
+name: softDsim
 services:
   maria_application_db:
-    image: mariadb:latest
+    image: mariadb:lts
     restart: always
+    env_file: ../backend/.env
     ports:
       - 3306:3306
     volumes:
-      - maria_store:/data/db
-    environment:
-      - MYSQL_ROOT_PASSWORD=root
-      - MYSQL_PASSWORD=demo
-      - MYSQL_USER=demo
-      - MYSQL_DATABASE=sim
-
+      - maria_store:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      retries: 5
 
   mongo_template_db:
-    image: mongo:latest
+    image: mongo:8.0
+    env_file: ../backend/.env
     ports:
       - 27017:27017
-    environment:
-      - MONGO_INITDB_ROOT_USERNAME=demo
-      - MONGO_INITDB_ROOT_PASSWORD=demo
-
+    volumes:
+      - mongo_store:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      retries: 5
 
   backend:
     build:
@@ -34,15 +37,7 @@ services:
       - mongo_template_db
     volumes:
       - maria_store:/home/app/webapp/backend/database/maria_store
-    environment:
-      - MONGO_URL=mongodb://demo:demo@mongo_template_db:27017/
-      - MARIADB_HOST=maria_application_db
-      - MARIADB_USER=demo
-      - MARIADB_PASSWORD=demo
-      - MARIADB_DATABASE=sim
-      - DJANGO_SUPERUSER_USERNAME=admin
-      - DJANGO_SUPERUSER_EMAIL=admin@example.com
-      - DJANGO_SUPERUSER_PASSWORD=admin
+    env_file: ../backend/.env
 
 
   frontend:
@@ -54,7 +49,13 @@ services:
       - 80:80
     depends_on:
       - backend
+    # healthcheck:
+    #   test: ["CMD-SHELL", "wget -qO- http://localhost || exit 1"]
+    #   interval: 30s
+    #   retries: 3
 
 
 volumes:
   maria_store:
+  mongo_store:
+  static_volume:
