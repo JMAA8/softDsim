@@ -9,8 +9,10 @@ services:
     volumes:
       - maria_store:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$$MYSQL_ROOT_PASSWORD"]
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 10s
       interval: 10s
+      timeout: 5s
       retries: 5
 
   mongo_template_db:
@@ -35,8 +37,6 @@ services:
     depends_on:
       - maria_application_db
       - mongo_template_db
-    volumes:
-      - maria_store:/home/app/webapp/backend/database/maria_store
     env_file: ../backend/.env
 
 
@@ -49,13 +49,8 @@ services:
       - 80:80
     depends_on:
       - backend
-    # healthcheck:
-    #   test: ["CMD-SHELL", "wget -qO- http://localhost || exit 1"]
-    #   interval: 30s
-    #   retries: 3
 
 
 volumes:
   maria_store:
   mongo_store:
-  static_volume:
