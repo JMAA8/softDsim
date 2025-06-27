@@ -1,26 +1,16 @@
-#!/bin/bash
-set -e
+#!/usr/bin/env bash
+set -euo pipefail
 
-# Wait for MariaDB
-until nc -z maria_application_db 3306; do
-    echo "Waiting for MariaDB..."
+MAX_ATTEMPTS=30
+until nc -z $DATABASE_HOST 3306 || [ $MAX_ATTEMPTS -eq 0 ]; do
+    echo "Waiting for MariaDB… attempts left: $MAX_ATTEMPTS"
+    MAX_ATTEMPTS=$((MAX_ATTEMPTS - 1))
     sleep 2
 done
-echo "MariaDB is up."
 
 # Apply database migrations
-echo "Apply database migrations"
-python /home/app/webapp/backend/manage.py makemigrations
-python /home/app/webapp/backend/manage.py migrate
-
-# Create superuser if it doesn't exist
-if [ "$DJANGO_SUPERUSER_USERNAME" ] && [ "$DJANGO_SUPERUSER_PASSWORD" ]; then
-    echo "Creating superuser if it doesn't exist"
-    python /home/app/webapp/backend/manage.py createsuperuser \
-        --noinput \
-        --username "$DJANGO_SUPERUSER_USERNAME" \
-        --email "$DJANGO_SUPERUSER_EMAIL" || true
-fi
+echo "Applying migrations"
+python backend/manage.py migrate --noinput
 
 # Start server
 echo "Starting server"
