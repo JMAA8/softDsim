@@ -14,6 +14,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    platform: linux
 
   mongo_template_db:
     image: mongo:8.0
@@ -26,6 +27,7 @@ services:
       test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
       interval: 10s
       retries: 5
+    platform: linux
 
   backend:
     build:
@@ -38,6 +40,7 @@ services:
       - maria_application_db
       - mongo_template_db
     env_file: ../backend/.env
+    platform: linux
 
 
   frontend:
@@ -49,6 +52,7 @@ services:
       - 80:80
     depends_on:
       - backend
+    platform: linux
 
 
 volumes:
