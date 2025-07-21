@@ -17,7 +17,7 @@ Welcome to SoftDsim's documentation!
     :maxdepth: 1
     :caption: Environment Setup
 
-    softdsim-obsidian/environment/environment-setup.md
+    softdsim-obsidian/environment/environment_setup.md
 
 Indices and tables
 ==================
