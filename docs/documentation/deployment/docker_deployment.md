@@ -24,7 +24,6 @@ survives container rebuilds.
 
 * Docker Engine & Docker Compose v2  
   (`docker compose version` → v2.x)
-* Git (to clone the repository)
 
 ---
 
@@ -52,7 +51,7 @@ docker volume prune
 docker compose -f docker/docker-compose.yml down
 ```
 
-If only the **backend** is needed, you can run:
+If only the **backend** is needed, you can run following command (databases are also started)
 ```console
 docker compose -f docker/docker-compose.yml up -d backend
 ```
@@ -109,14 +108,7 @@ docker volume prune          # remove dangling volumes (optional)
 
 ---
 
-## 7 · Further Reading
-
-* Docker Compose docs – <https://docs.docker.com/compose/>
-* Django deployment checklist – <https://docs.djangoproject.com/en/stable/howto/deployment/checklist/>
-
----
-
-## 8 · Production Notes
+## 7 · Production Notes
 
 * Replace the Django dev server with **Gunicorn** or **Uvicorn**.
 * Add HTTPS termination (Traefik, Caddy, Nginx) in front of the stack.
