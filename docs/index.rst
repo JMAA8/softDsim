@@ -5,20 +5,19 @@ Welcome to SoftDsim's documentation!
     :maxdepth: 1
     :caption: General
 
-    documentation/general/how_to_docs.md
+    softdsim-obsidian/general/how_to_docs.md
 
 .. toctree::
     :maxdepth: 1
     :caption: Deployment
 
-    documentation/deployment/docker_deployment.md
+    softdsim-obsidian/deployment/docker_deployment.md
 
 .. toctree::
     :maxdepth: 1
-    :caption: API
+    :caption: Environment Setup
 
-    api/rest.md
-
+    softdsim-obsidian/environment/environment-setup.md
 
 Indices and tables
 ==================
