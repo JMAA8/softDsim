@@ -40,3 +40,6 @@ frontend/npm-debug.log*
 
 .venv
 output.log
+
+# Obsidian
+.obsidian/workspace.json
