@@ -4,7 +4,7 @@ This guide explains how to build and run the project using Docker Compose.
 
 ---
 
-## 1 · Overview
+## Overview
 
 The stack contains four services orchestrated by **Docker Compose**:
 
@@ -20,14 +20,15 @@ survives container rebuilds.
 
 ---
 
-## 2 · Prerequisites
+## Prerequisites
 
 * Docker Engine & Docker Compose v2  
   (`docker compose version` → v2.x)
+* Filled Environment Variable. [See Environment Setup.](environment_setup.md)
 
 ---
 
-## 3 · Quick Start
+## Quick Start
 
 From the project root directory
 
@@ -63,9 +64,9 @@ docker compose -f docker/docker-compose.yml up -d maria_application_db mongo_tem
 
 ---
 
-## 4 · How It Works
+## How It Works
 
-### 4.1 `docker-compose.yml`
+### `docker-compose.yml`
 
 * The **backend** waits for MariaDB and MongoDB before applying migrations and
   starting the Django dev server
@@ -75,21 +76,9 @@ docker compose -f docker/docker-compose.yml up -d maria_application_db mongo_tem
   variables in the compose file
 * // TODO: Link to env files and check compose file if Environment Variables are used correctly
 
-### 4.2 Environment Variables (Backend)
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `MONGO_URL` | `mongodb://demo:demo@mongo_template_db:27017/` | MongoDB DSN |
-| `MARIADB_HOST` | `maria_application_db` | Hostname inside the network |
-| `MARIADB_*` | `demo / demo / sim` | Credentials & DB name |
-| `DJANGO_SUPERUSER_*` | `admin / admin@example.com / admin` | Auto‑created superuser |
-
-> **Important :** These defaults are for **local development only**.  
-> For production, inject secrets via an `.env` file or your CI/CD secret store.
-
 ---
 
-## 5 · Troubleshooting
+## Troubleshooting
 
 | Symptom | Likely Cause | Fix |
 |---------|-------------|-----|
@@ -99,7 +88,7 @@ docker compose -f docker/docker-compose.yml up -d maria_application_db mongo_tem
 
 ---
 
-## 6 · Clean‑Up
+## Clean‑Up
 
 ```console
 docker compose down -v       # stop containers and delete maria_store
@@ -108,7 +97,7 @@ docker volume prune          # remove dangling volumes (optional)
 
 ---
 
-## 7 · Production Notes
+## Production Notes
 
 * Replace the Django dev server with **Gunicorn** or **Uvicorn**.
 * Add HTTPS termination (Traefik, Caddy, Nginx) in front of the stack.
