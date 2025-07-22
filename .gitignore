@@ -42,4 +42,4 @@ frontend/npm-debug.log*
 output.log
 
 # Obsidian
-.obsidian/workspace.json
+**/.obsidian/workspace.json
