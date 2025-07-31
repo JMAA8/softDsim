@@ -96,7 +96,7 @@ class TaskStatus:  # do not use this anylonger
 
 
 class CachedTasks:
-    """This is a verison of the TasksStatus class that is somehow cached. You
+    """This is a version of the TasksStatus class that is somehow cached. You
     can use it by instantiating one object by passing the scenario_id. Then use 
     it to get and update tasks as long as you want and in the end call the save
     method to save the changes to the database.
