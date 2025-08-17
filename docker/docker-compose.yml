@@ -1,4 +1,4 @@
-name: softDsim
+name: softdsim
 services:
   maria_application_db:
     image: mariadb:lts
