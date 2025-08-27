@@ -15,7 +15,7 @@ FLUSH PRIVILEGES;
 
 # Structure of test cases
 
-Each test case is in its respective TestView class. For each endpoint a class exists, using the same name with the suffix "Test". The folder structure in folder test_api remains the same as in src/api/. Each class needs a setUp, which provides the necessary components to run its tests. Keep in mind that any changes in the code base may affect the tests directly or indirectly. 
+Each test case is in its respective TestView class. For each endpoint a class exists, using the same name with the suffix "Test". The folder structure in folder test_api remains the same as in src/api/. Each class needs a setUp, which provides the necessary components to run its tests. Some functionalities are sourced out in their own methods to understand their task better. Keep in mind that any changes in the code base may affect the tests directly or indirectly. 
 
 # Run Test
 

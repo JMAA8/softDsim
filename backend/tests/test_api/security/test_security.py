@@ -56,6 +56,7 @@ class LoginViewTest(TestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
+
 class LogoutViewTest(TestCase):
     def setUp(self) -> None:
         self.user_data = {
