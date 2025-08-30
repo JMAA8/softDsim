@@ -35,7 +35,6 @@ from app.models.course import Course
 
 
 class TemplateScenarioView(APIView):
-
     permission_classes = (IsAuthenticated,)
 
     @allowed_roles(["creator", "staff"])
@@ -130,31 +129,20 @@ class TemplateScenarioView(APIView):
     @allowed_roles(["creator", "staff"])
     def patch(self, request, scenario_id=None):
 
-        try:
-            template_scenario = TemplateScenario.objects.get(id=scenario_id)
-            serializer = TemplateScenarioSerializer(
-                template_scenario, data=request.data, partial=True
-            )
-            if serializer.is_valid():
-                serializer.save()
-                return Response({"status": "success", "data": serializer.data})
-            else:
-                logging.error("Could not patch template scenario")
-                logging.debug(serializer.errors)
-                return Response({"status": "error", "data": serializer.errors})
-
-        except Exception as e:
-            logging.error(
-                f"{e.__class__.__name__} occurred in PATCH template-scenario with id {id}"
-            )
-            return Response(
-                {"status": "something went wrong internally"},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            )
+        template_scenario = TemplateScenario.objects.get(id=scenario_id)
+        serializer = TemplateScenarioSerializer(
+            template_scenario, data=request.data, partial=True
+        )
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"status": "success", "data": serializer.data}, status=status.HTTP_200_OK)
+        else:
+            logging.error("Could not patch template scenario")
+            logging.debug(serializer.errors)
+            return Response({"status": "error", "data": serializer.errors},status=status.HTTP_400_BAD_REQUEST)
 
 
 class StudioTemplateScenarioView(APIView):
-
     permission_classes = (IsAuthenticated,)
 
     @allowed_roles(["creator"])
@@ -279,7 +267,7 @@ class StudioTemplateScenarioView(APIView):
 
                 return Response(
                     dict(status="success", data={
-                         "name": template_name, "id": str(object_id)}),
+                        "name": template_name, "id": str(object_id)}),
                     status=status.HTTP_200_OK
                 )
 
@@ -344,7 +332,7 @@ class TemplateScenarioFromStudioView(APIView):
             config = get_config()
             collection = config.get_mongo_db_scenario_template_collection()
             template_scenario = collection.find_one({"_id": ObjectId(studio_template_id)}, {
-                                                    "scenario": 1, "_id": 0})["scenario"]
+                "scenario": 1, "_id": 0})["scenario"]
 
             template_scenario[0]["studio_template_id"] = studio_template_id
 
@@ -369,7 +357,7 @@ class TemplateScenarioFromStudioView(APIView):
                     msg = f"Invalid component type {component.get('type')}"
                     logging.warning(msg)
                     return Response(
-                        dict(status="error", data=msg,),
+                        dict(status="error", data=msg, ),
                         status=status.HTTP_400_BAD_REQUEST,
                     )
 
@@ -659,7 +647,6 @@ def set_last_fragement(scenario: TemplateScenario):
 
 
 class TemplateScenarioUserListView(APIView):
-
     permission_classes = (IsAuthenticated,)
 
     @allowed_roles(["all"])
@@ -709,7 +696,6 @@ class TemplateScenarioUserListView(APIView):
 
 
 class ScenarioCoursesView(APIView):
-
     permission_classes = (IsAuthenticated,)
 
     @allowed_roles(["staff"])
@@ -726,30 +712,28 @@ class ScenarioCoursesView(APIView):
 
         return Response(response_data, status=status.HTTP_200_OK)
 
-
-
     @allowed_roles(["staff"])
     def delete(self, request, scenario_id):
-         """
+        """
          Remove a scenario from all the associated courses.
          """
-         try:
+        try:
             scenario_id = int(scenario_id)
             if scenario_id < 1:
                 raise ValueError(f"Invalid scenario ID: {scenario_id}")
-         except ValueError as e:
-             return Response(
+        except ValueError as e:
+            return Response(
                 {"error": str(e)},
                 status=status.HTTP_400_BAD_REQUEST
-             )
+            )
 
-         scenario = get_object_or_404(TemplateScenario, id=scenario_id)
-         courses = Course.objects.filter(scenarios__id=scenario_id)
+        scenario = get_object_or_404(TemplateScenario, id=scenario_id)
+        courses = Course.objects.filter(scenarios__id=scenario_id)
 
-         for course in courses:
+        for course in courses:
             course.scenarios.remove(scenario)
 
-         return Response(
+        return Response(
             {"status": f"Scenario {scenario_id} removed from all associated courses."},
             status=status.HTTP_200_OK
-         )
+        )

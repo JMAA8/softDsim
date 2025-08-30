@@ -3,7 +3,7 @@
 In order to execute tests, the demo user needs permission to create the database. If the permission is missing, run following command to access the mariadb:
 
 ```bash
-docker exec -it database-application_db-1 mariadb -u root -p
+docker exec -it softdsim-maria_application_db-1 mariadb -u root -p
 ```
 
 Copy and paste the following Query to grant the demo user all necessary permissions:

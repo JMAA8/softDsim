@@ -44,7 +44,7 @@ class ScenarioConfigViewTest(TestCase):
     def test_get_scenario_config(self):
         self.create_test_scenario_config()
         scenario_config = ScenarioConfig.objects.get(name="test_conf_low_stress")
-        response = self.client.get("/api/scenario-config/" + str(scenario_config.id), format="json")
+        response = self.client.get(self.url_scenario_config + "/" + str(scenario_config.id), format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data.get("data", {}).get("id"), scenario_config.id)
 

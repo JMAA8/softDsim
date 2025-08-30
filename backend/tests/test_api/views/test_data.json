@@ -1,0 +1,18 @@
+{
+  "login": {
+    "username": "testuser",
+    "password": "secretpass123"
+  },
+  "management_goal": {
+    "budget": 250000,
+    "duration": 60,
+    "easy_tasks": 120,
+    "medium_tasks": 250,
+    "hard_tasks": 150,
+    "tasks_predecessor_p": 0.2
+  },
+  "skill-types":
+  {
+
+  }
+}

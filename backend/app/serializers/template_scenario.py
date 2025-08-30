@@ -24,12 +24,12 @@ from app.src.util.scenario_util import check_indexes
 
 
 class TemplateScenarioSerializer(serializers.ModelSerializer):
-    management_goal = ManagementGoalSerializer()
-    question_collections = QuestionCollectionSerializer(many=True)
-    simulation_fragments = SimulationFragmentSerializer(many=True)
-    model_selections = ModelSelectionSerializer(many=True)
-    score_card = ScoreCardSerializer()
-    events = EventSerializer(many=True)
+    management_goal = ManagementGoalSerializer(required=False)
+    question_collections = QuestionCollectionSerializer(many=True, required=False)
+    simulation_fragments = SimulationFragmentSerializer(many=True, required=False)
+    model_selections = ModelSelectionSerializer(many=True, required=False)
+    score_card = ScoreCardSerializer(required=False)
+    events = EventSerializer(many=True, required=False)
 
     class Meta:
         model = TemplateScenario
@@ -58,12 +58,12 @@ class TemplateScenarioSerializer(serializers.ModelSerializer):
             logging.warning("Cannot create TemplateScenario - Indexes are not correct.")
             raise IndexException()
 
-        management_goal_data = validated_data.pop("management_goal")
-        question_collection_data = validated_data.pop("question_collections")
-        simulation_fragments_data = validated_data.pop("simulation_fragments")
-        model_selections_data = validated_data.pop("model_selections")
-        score_card_data = validated_data.pop("score_card")
-        events_data = validated_data.pop("events")
+        management_goal_data = validated_data.pop("management_goal", {}) or {}
+        question_collection_data = validated_data.pop("question_collections", []) or []
+        simulation_fragments_data = validated_data.pop("simulation_fragments", []) or []
+        model_selections_data = validated_data.pop("model_selections", []) or []
+        score_card_data = validated_data.pop("score_card", {}) or {}
+        events_data = validated_data.pop("events", []) or []
 
         # 0. create template scenario
         # this if is when the create method gets called by the update method
@@ -100,7 +100,6 @@ class TemplateScenarioSerializer(serializers.ModelSerializer):
 
                 # 2.2.1 create answer (should only be one, maybe change to OneToOneField
                 for answer_data in answers_data:
-
                     answer = Answer.objects.create(
                         question=question_object, **answer_data
                     )
@@ -121,7 +120,6 @@ class TemplateScenarioSerializer(serializers.ModelSerializer):
 
             # 3.1 create actions for simulation
             for action in action_data:
-
                 action = Action.objects.create(
                     simulation_fragment=simulation_fragment, **action
                 )
@@ -147,17 +145,17 @@ class TemplateScenarioSerializer(serializers.ModelSerializer):
 
         return template_scenario
 
-    def update(self, instance, validated_data):
-        """
-        This update method deletes the old TemplateScenario and creates a new one (but keeps the old id)
-        """
-
-        instance_id = instance.id
-
-        instance.delete()
-
-        new_template_scenario = self.create(validated_data, instance_id)
-        return new_template_scenario
+    # def update(self, instance, validated_data):
+    #     """
+    #     This update method deletes the old TemplateScenario and creates a new one (but keeps the old id)
+    #     """
+    #
+    #     instance_id = instance.id
+    #
+    #     instance.delete()
+    #
+    #     new_template_scenario = self.create(validated_data, instance_id)
+    #     return new_template_scenario
 
 
 class ReducedTemplateScenarioSerializer(serializers.ModelSerializer):

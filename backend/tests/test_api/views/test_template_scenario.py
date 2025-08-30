@@ -2,14 +2,13 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
+from pathlib import Path
+import json
 
-from config import get_config
-from models import ScenarioConfig
+from models import TemplateScenario
 
 User = get_user_model()
-story = """# Scenario Description
-Our client, Monday Natural Products GmbH & Co. KG, is a long-established company specializing in the production and distribution of high-quality dietary supplements. In recent years, the company has gained recognition for developing innovative products and establishing strong industry partnerships. To further promote growth and optimize operations, the company has decided to invest in a new Data Warehouse System, which our team has been commissioned to develop. The Data Warehouse System is expected to accelerate data processing, automate data preparation, improve reporting, and support management in strategic decision-making. Our client places great emphasis on continuing to develop and maintain a high-quality IT infrastructure after we deliver the new Data Warehouse System. The final product is thus expected to meet their expectations and be completed with sufficient testing.
-The client has prioritized the budgetary aspect to ensure the financial viability and success of the project. It is important to understand that delivering within the budget not only meets our client's expectations but also fosters a potential long-term partnership based on trust and reliability. At the same time, our client needs the Data Warehouse implemented as soon as possible to continue using and developing their own IT systems that will be connected to the Data Warehouse. Until then, they will maintain their business operations with their current fully functional setup."""
+story = """A test story for the test scenario"""
 
 
 class TemplateScenarioViewTest(TestCase):
@@ -28,10 +27,19 @@ class TemplateScenarioViewTest(TestCase):
         self.client = APIClient()
         self.url_template_scenario = "/api/template-scenario"
         self.create_and_login_test_account()
-        self.template_scenario_data = {
-            "name": "Datawarehouse Migration KT 1571220",
+
+    @classmethod
+    def setUpTestData(cls):
+        json_path = Path(__file__).with_name("test_data.json")
+        with json_path.open("r", encoding="utf-8") as f:
+            payload = json.load(f)
+
+        cls.login_data = payload.get("login", {})
+        cls.management_goal = payload.get("management_goal", {})
+        cls.template_scenario_data = {
+            "name": "Test Scenario",
             "story": story,
-            "management_goal": [],
+            "management_goal": payload.get("management_goal", {}),
             "question_collections": [],
             "simulation_fragments": [],
             "model_selections": [],
@@ -39,6 +47,28 @@ class TemplateScenarioViewTest(TestCase):
             "events": []
         }
 
+    def create_test_template_scenario(self):
+        return self.client.post(self.url_template_scenario, self.template_scenario_data, format="json")
+
     def test_create_template_scenario(self):
-        response = self.client.post(self.url_template_scenario, self.template_scenario_data, format="json")
+        response = self.create_test_template_scenario()
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_get_template_scenario(self):
+        self.create_test_template_scenario()
+        template_scenario = TemplateScenario.objects.get(name="Test Scenario")
+        response = self.client.get(self.url_template_scenario + "/" + str(template_scenario.id), format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data.get("id"), template_scenario.id)
+
+    def test_change_template_scenario_attributes(self):
+        self.create_test_template_scenario()
+        template_scenario = TemplateScenario.objects.get(name="Test Scenario")
+        response = self.client.patch(self.url_template_scenario + "/" + str(template_scenario.id), {
+            "name": "Test Scenario 2",
+            "story": "Changed test story"
+        }, format="json")
+        changed_template_scenario = TemplateScenario.objects.get(id=template_scenario.id)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(changed_template_scenario.name, "Test Scenario 2")
+        self.assertEqual(changed_template_scenario.story, "Changed test story")
