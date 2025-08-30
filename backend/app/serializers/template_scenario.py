@@ -46,6 +46,84 @@ class TemplateScenarioSerializer(serializers.ModelSerializer):
             "events",
         )
 
+    def _create_management_goal(self, validated_data, template_scenario):
+        if "management_goal" in validated_data:
+            management_goal_data = validated_data.pop("management_goal", {}) or {}
+            ManagementGoal.objects.create(
+                template_scenario=template_scenario, **management_goal_data
+            )
+
+    def _create_question_collection(self, validated_data, template_scenario):
+        if "question_collections" in validated_data:
+            question_collection_data = validated_data.pop("question_collections", []) or []
+            for question_collection in question_collection_data:
+
+                questions_data = question_collection.pop("questions")
+
+                # 2.1 create question_collection
+                question_collection_object = QuestionCollection.objects.create(
+                    template_scenario=template_scenario, **question_collection
+                )
+
+                # 2.2 create question
+                for question in questions_data:
+
+                    answers_data = question.pop("answers")
+
+                    question_object = Question.objects.create(
+                        question_collection=question_collection_object, **question
+                    )
+
+                    # 2.2.1 create answer (should only be one, maybe change to OneToOneField
+                    for answer_data in answers_data:
+                        answer = Answer.objects.create(
+                            question=question_object, **answer_data
+                        )
+
+    def _create_simulation_fragment(self, validated_data, template_scenario):
+        if "simulation_fragments" in validated_data:
+            simulation_fragments_data = validated_data.pop("simulation_fragments", []) or []
+            for simulation_fragment_data in simulation_fragments_data:
+
+                action_data = simulation_fragment_data.pop("actions")
+                simulation_end_data = simulation_fragment_data.pop("simulation_end")
+
+                simulation_fragment = SimulationFragment.objects.create(
+                    template_scenario=template_scenario, **simulation_fragment_data
+                )
+
+                SimulationEnd.objects.create(
+                    simulation_fragment=simulation_fragment, **simulation_end_data
+                )
+
+                # 3.1 create actions for simulation
+                for action in action_data:
+                    action = Action.objects.create(
+                        simulation_fragment=simulation_fragment, **action
+                    )
+
+    def _create_score_card(self, validated_data, template_scenario):
+        if "score_card" in validated_data:
+            score_card_data = validated_data.pop("score_card", {}) or {}
+            ScoreCard.objects.create(template_scenario=template_scenario, **score_card_data)
+
+    def _create_model_selections(self, validated_data, template_scenario):
+        if "model_selections" in validated_data:
+            model_selections_data = validated_data.pop("model_selections", []) or []
+            for model_selection in model_selections_data:
+                ModelSelection.objects.create(
+                    **model_selection, template_scenario=template_scenario
+                )
+
+    def _create_event(self, validated_data, template_scenario):
+        if "events" in validated_data:
+            events_data = validated_data.pop("events", []) or []
+            for event in events_data:
+                effect_data = event.pop("effects")
+                e = Event.objects.create(template_scenario=template_scenario, **event)
+                for effect in effect_data:
+                    EventEffect.objects.create(event=e, **effect)
+
     def create(self, validated_data, _id=None):
         """
         This custom create method is needed to enable a nested json structure in the post request to create a TemplateScenario.
@@ -58,13 +136,6 @@ class TemplateScenarioSerializer(serializers.ModelSerializer):
             logging.warning("Cannot create TemplateScenario - Indexes are not correct.")
             raise IndexException()
 
-        management_goal_data = validated_data.pop("management_goal", {}) or {}
-        question_collection_data = validated_data.pop("question_collections", []) or []
-        simulation_fragments_data = validated_data.pop("simulation_fragments", []) or []
-        model_selections_data = validated_data.pop("model_selections", []) or []
-        score_card_data = validated_data.pop("score_card", {}) or {}
-        events_data = validated_data.pop("events", []) or []
-
         # 0. create template scenario
         # this if is when the create method gets called by the update method
         if _id:
@@ -75,73 +146,22 @@ class TemplateScenarioSerializer(serializers.ModelSerializer):
             template_scenario = TemplateScenario.objects.create(**validated_data)
 
         # 1. create management_goal
-        ManagementGoal.objects.create(
-            template_scenario=template_scenario, **management_goal_data
-        )
+        self._create_management_goal(validated_data, template_scenario)
 
-        # 2. questions
-        for question_collection in question_collection_data:
-
-            questions_data = question_collection.pop("questions")
-
-            # 2.1 create question_collection
-            question_collection_object = QuestionCollection.objects.create(
-                template_scenario=template_scenario, **question_collection
-            )
-
-            # 2.2 create question
-            for question in questions_data:
-
-                answers_data = question.pop("answers")
-
-                question_object = Question.objects.create(
-                    question_collection=question_collection_object, **question
-                )
-
-                # 2.2.1 create answer (should only be one, maybe change to OneToOneField
-                for answer_data in answers_data:
-                    answer = Answer.objects.create(
-                        question=question_object, **answer_data
-                    )
+        # 2. create question collection
+        self._create_question_collection(validated_data, template_scenario)
 
         # 3 create simulation_fragments
-        for simulation_fragment_data in simulation_fragments_data:
-
-            action_data = simulation_fragment_data.pop("actions")
-            simulation_end_data = simulation_fragment_data.pop("simulation_end")
-
-            simulation_fragment = SimulationFragment.objects.create(
-                template_scenario=template_scenario, **simulation_fragment_data
-            )
-
-            SimulationEnd.objects.create(
-                simulation_fragment=simulation_fragment, **simulation_end_data
-            )
-
-            # 3.1 create actions for simulation
-            for action in action_data:
-                action = Action.objects.create(
-                    simulation_fragment=simulation_fragment, **action
-                )
+        self._create_simulation_fragment(validated_data, template_scenario)
 
         # 4. create score card
-        ScoreCard.objects.create(template_scenario=template_scenario, **score_card_data)
+        self._create_score_card(validated_data, template_scenario)
 
         # 5. create model selections
-        for model_selection in model_selections_data:
-            ModelSelection.objects.create(
-                **model_selection, template_scenario=template_scenario
-            )
+        self._create_model_selections(validated_data, template_scenario)
 
         # 6. create event
-        for event in events_data:
-
-            effect_data = event.pop("effects")
-
-            e = Event.objects.create(template_scenario=template_scenario, **event)
-
-            for effect in effect_data:
-                EventEffect.objects.create(event=e, **effect)
+        self._create_event(validated_data, template_scenario)
 
         return template_scenario
 

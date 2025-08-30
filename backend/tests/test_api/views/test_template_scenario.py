@@ -38,13 +38,7 @@ class TemplateScenarioViewTest(TestCase):
         cls.management_goal = payload.get("management_goal", {})
         cls.template_scenario_data = {
             "name": "Test Scenario",
-            "story": story,
-            "management_goal": payload.get("management_goal", {}),
-            "question_collections": [],
-            "simulation_fragments": [],
-            "model_selections": [],
-            "score_card": {},
-            "events": []
+            "story": story
         }
 
     def create_test_template_scenario(self):
