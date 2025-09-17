@@ -19,6 +19,7 @@ class ManagementGoalSerializer(serializers.ModelSerializer):
             "medium_tasks",
             "hard_tasks",
             "tasks_predecessor_p",
+            "template_scenario"
         )
 
     # https://www.django-rest-framework.org/api-guide/relations/#nested-relationships

@@ -57,8 +57,8 @@ def get_result_response(session: CachedScenario) -> ResultResponse:
         )
     except Exception as e:
         msg = f"{e.__class__.__name__} occurred while getting result response for scenario {scenario.id}"
-        logging.error(msg)
-        return Response(dict(status="error", data=msg), status=500)
+        logging.error(msg, exc_info=True)
+        return Response(dict(status="error", data=f"{msg}: {e}"), status=500)
 
 
 def handle_scenario_ending(scenario: UserScenario):

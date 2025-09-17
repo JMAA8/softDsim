@@ -4,45 +4,26 @@ from rest_framework import status
 from rest_framework.test import APIClient
 from pathlib import Path
 import json
+from test_api.factories import user_data, template_scenario_data
 
 from models import TemplateScenario
 
 User = get_user_model()
-story = """A test story for the test scenario"""
 
 
 class TemplateScenarioViewTest(TestCase):
 
     def create_and_login_test_account(self):
-        self.user_data = {
-            "username": "testuser",
-            "password": "secretpass123",
-            "staff": True,
-            "is_staff": True
-        }
-        User.objects.create_user(**self.user_data)
-        self.client.post("/api/login", self.user_data, format="json")
+        User.objects.create_user(**user_data())
+        self.client.post("/api/login", user_data(), format="json")
 
     def setUp(self) -> None:
         self.client = APIClient()
         self.url_template_scenario = "/api/template-scenario"
         self.create_and_login_test_account()
 
-    @classmethod
-    def setUpTestData(cls):
-        json_path = Path(__file__).with_name("test_data.json")
-        with json_path.open("r", encoding="utf-8") as f:
-            payload = json.load(f)
-
-        cls.login_data = payload.get("login", {})
-        cls.management_goal = payload.get("management_goal", {})
-        cls.template_scenario_data = {
-            "name": "Test Scenario",
-            "story": story
-        }
-
     def create_test_template_scenario(self):
-        return self.client.post(self.url_template_scenario, self.template_scenario_data, format="json")
+        return self.client.post(self.url_template_scenario, template_scenario_data(), format="json")
 
     def test_create_template_scenario(self):
         response = self.create_test_template_scenario()
