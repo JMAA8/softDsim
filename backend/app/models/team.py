@@ -5,11 +5,6 @@ from statistics import mean
 from typing import TYPE_CHECKING
 
 import numpy as np
-from app.dto.request import Workpack
-from app.dto.response import TeamStatsDTO
-from app.models.task import CachedTasks, Task
-from app.models.user_scenario import UserScenario
-from app.src.util.util import probability
 from django.core.exceptions import ValidationError
 from django.core.validators import (
     MaxValueValidator,
@@ -18,11 +13,81 @@ from django.core.validators import (
 )
 from django.db import models
 
+from app.dto.request import Workpack
+from app.dto.response import TeamStatsDTO
+from app.models.task import Task
+from app.models.user_scenario import UserScenario
+from app.src.util.util import probability
+
 if TYPE_CHECKING:
     from app.cache.scenario import CachedScenario
 
 
 class Team(models.Model):
+    """
+    Represents a team within the simulated project environment.
+
+    The Team class models key team characteristics, behaviors, and management operations within a project scenario.
+    It maintains team-level statistics such as efficiency, communication channels, and management skill.
+    The class also orchestrates workflows simulating meetings, training sessions, and collaborative work,
+    acting as a central unit for resource and performance calculations.
+
+    Attributes:
+        name (CharField): The team name.
+        userscenario (OneToOneField): The user scenario this team is linked to.
+
+    Methods:
+        num_communication_channels(teamsize):
+            Returns the number of unique communication channels in a team of given size.
+
+        efficiency(session):
+            Computes team efficiency based on the number of communication channels.
+
+        management_skill(session):
+            Calculates the team's effective management skill as a probability value.
+
+        motivation(members):
+            Returns the team's average motivation level.
+
+        familiarity(members):
+            Returns the average project familiarity across team members.
+
+        stress(members):
+            Returns the average stress level among members.
+
+        stats(members):
+            Aggregates and returns all team statistics as a DTO object.
+
+        meetingsession(session, workhours):
+            Simulates a meeting, improving familiarity and consuming work hours.
+
+        training(session, workhours, mean_real_throughput):
+            Simulates training to improve members' experience and motivation.
+
+        work(session, workpack, workpackstatus, currentday):
+            Simulates a complete workday, including meetings, training, and task work.
+
+        apply_weekend_stress_reduction(session):
+            Reduces member stress at specified intervals.
+
+        conduct_meetings(session, workpackstatus, currentday, remainingworkhours):
+            Schedules meetings for the workday.
+
+        conduct_training(session, workpackstatus, remainingworkhours):
+            Manages training sessions within time constraints.
+
+        apply_overtime_stress(session, workpack):
+            Increases members' stress due to overtime.
+
+        task_work(session, hours, workpack):
+            Orchestrates task assignment and completion for all team members.
+
+    Raises:
+        TypeError: If required attributes are missing.
+        ValueError: For invalid input values or configuration.
+
+    """
+
     name = models.CharField(max_length=32, default="team")
     user_scenario = models.OneToOneField(
         UserScenario,
