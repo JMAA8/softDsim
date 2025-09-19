@@ -32,7 +32,8 @@ class Team(models.Model):
         related_name="team",
     )
 
-    def num_communication_channels(self, team_size: int) -> int:
+    @staticmethod
+    def num_communication_channels(team_size: int) -> int:
         """
         Returns the number of communication channels in a team.
 
@@ -371,7 +372,7 @@ class Team(models.Model):
         )
 
         # 2. Conduct training sessions if scheduled
-        remaining_trainings_today = self._conduct_training(
+        remaining_work_hours = self._conduct_training(
             session, workpack_status, remaining_work_hours
         )
 
@@ -541,8 +542,7 @@ class Team(models.Model):
                         stress_increase = session.scenario.config.stress_error_increase
                         member.stress = min(
                             1.0,
-                            member.stress
-                            + self.user_scenario.config.stress_error_increase,
+                            member.stress + stress_increase,
                         )
 
                     capacity -= 1
@@ -833,8 +833,6 @@ class Member(models.Model):
         Returns:
             float: Efficiency value between 0.0 and 1.0
         """
-
-        m_ids = set()
 
         # Calculate optimal stress contribution
         optimal_stress_contribution = 1 - abs(self.stress - self.IDEAL_STRESS_LEVEL)
