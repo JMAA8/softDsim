@@ -3,6 +3,10 @@ from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
 from app.models.template_scenario import TemplateScenario
+from app.models.score_card import ScoreCard
+from app.models.simulation_fragment import SimulationFragment
+from app.models.action import Action
+from app.models.simulation_end import SimulationEnd
 
 User = get_user_model()
 
@@ -59,6 +63,11 @@ class StartUserScenarioViewTest(TestCase):
 
     def test_start_simulation(self):
         response = self.client.post(self.url_start_simulation, self.response_ids, format="json")
+        ScoreCard.objects.create(budget_limit=100, time_limit=100, quality_limit=100, template_scenario_id=1)
+        SimulationFragment.objects.create(template_scenario_id=1, index=0, text="Beispieltext")
+        SimulationEnd.objects.create(limit=2, limit_type="ge", type="duration", simulation_fragment_id=1)
+        Action.objects.create(title="bugfix", simulation_fragment_id=1)
+        Action.objects.create(title="meetings", lower_limit=0, upper_limit=5, simulation_fragment_id=1)
         response_2 = self.client.post("/api/sim/next", {
             "type": "START",
             "scenario_id": 1,
