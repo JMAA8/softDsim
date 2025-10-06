@@ -34,6 +34,10 @@ Adjusts the familiarity level of all team members based on an event effect.
 ### adjust_budget(session, event_effect)
 Adjusts the scenario's budget based on an event effect.
 
+
+### [[add_tasks]](session, event_effect)
+
+
 ## Notes
 - Used by simulation logic to manage scenario progression and team state.
 - Integrates with models for scenario, team, and tasks.
