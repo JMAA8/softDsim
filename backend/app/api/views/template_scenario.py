@@ -173,8 +173,10 @@ class StudioTemplateScenarioView(APIView):
                 all_scenario_templates = [dict(id=str(document["_id"]), scenario=document["scenario"])
                                           for document in collection.find({})]
 
+                all_scenarios = TemplateScenario.objects.all()
+
                 return Response(dict(status="success", data=all_scenario_templates), status=status.HTTP_200_OK)
-        except:
+        except Exception as e:
             return Response(dict(status="error", data="An error occurred while fetching all template scenarios"),
                             status=status.HTTP_500_INTERNAL_SERVER_ERROR
                             )

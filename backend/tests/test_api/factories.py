@@ -32,48 +32,40 @@ _BASE_DATA = {
     },
     "skill_types": [
         {
-            "id": 1,
             "name": "Back-End-Developer Junior",
             "cost_per_day": 171.15,
             "error_rate": 0.06,
             "throughput": 2,
             "development_quality": 25,
             "management_quality": 10,
-            "signing_bonus": 0,
-            "extra_info_id": 1,
+            "signing_bonus": 0
         },
         {
-            "id": 2,
             "name": "Back-End-Developer Senior",
             "cost_per_day": 250,
             "error_rate": 0.03,
             "throughput": 3,
             "development_quality": 70,
             "management_quality": 10,
-            "signing_bonus": 0,
-            "extra_info_id": 2,
+            "signing_bonus": 0
         },
         {
-            "id": 3,
             "name": "Front-End-Developer Junior",
             "cost_per_day": 184.6,
             "error_rate": 0.05,
             "throughput": 2,
             "development_quality": 20,
             "management_quality": 10,
-            "signing_bonus": 0,
-            "extra_info_id": 3,
+            "signing_bonus": 0
         },
         {
-            "id": 4,
             "name": "Front-End-Developer Senior",
             "cost_per_day": 216.09,
             "error_rate": 0.03,
             "throughput": 3,
             "development_quality": 50,
             "management_quality": 10,
-            "signing_bonus": 0,
-            "extra_info_id": 4,
+            "signing_bonus": 0
         },
     ],
 }
@@ -103,5 +95,7 @@ def config_data(**overrides):
     return data
 
 
-def skill_types_data():
-    return deepcopy(_BASE_DATA["skill_types"])
+def skill_type_data(index: int = 0, **overrides):
+    data = deepcopy(_BASE_DATA["skill_types"][index])
+    data.update(overrides)
+    return data
