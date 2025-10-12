@@ -147,6 +147,7 @@ def simulate(req, session: CachedScenario) -> None:
         )
     if req.actions.integrationtest:
         tasks_to_integration_test = session.tasks.unit_tested()
+        session.scenario.state.day += 1
         for t in tasks_to_integration_test:
             if t.correct_specification:
                 t.integration_tested = True
