@@ -1,33 +1,93 @@
 from __future__ import annotations
 
-import logging
 from statistics import mean
-import time
+# This prevents circular imports, but allows type hinting.
+from typing import TYPE_CHECKING
 
-from deprecated.classic import deprecated
+import numpy as np
+from django.core.exceptions import ValidationError
+from django.core.validators import (
+    MaxValueValidator,
+    MinValueValidator,
+    MaxLengthValidator,
+)
 from django.db import models
-from django.core.validators import MaxValueValidator, MinValueValidator, MaxLengthValidator
-
 
 from app.dto.request import Workpack
 from app.dto.response import TeamStatsDTO
-from app.models.task import CachedTasks, Task
+from app.models.task import Task
 from app.models.user_scenario import UserScenario
 from app.src.util.util import probability
-
-
-import numpy as np
-
-import logging
-
-# This prevents circular imports, but allows type hinting.
-from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from app.cache.scenario import CachedScenario
 
 
 class Team(models.Model):
+    """
+    Represents a team within the simulated project environment.
+
+    The Team class models key team characteristics, behaviors, and management operations within a project scenario.
+    It maintains team-level statistics such as efficiency, communication channels, and management skill.
+    The class also orchestrates workflows simulating meetings, training sessions, and collaborative work,
+    acting as a central unit for resource and performance calculations.
+
+    Attributes:
+        name (CharField): The team name.
+        userscenario (OneToOneField): The user scenario this team is linked to.
+
+    Methods:
+        num_communication_channels(teamsize):
+            Returns the number of unique communication channels in a team of given size.
+
+        efficiency(session):
+            Computes team efficiency based on the number of communication channels.
+
+        management_skill(session):
+            Calculates the team's effective management skill as a probability value.
+
+        motivation(members):
+            Returns the team's average motivation level.
+
+        familiarity(members):
+            Returns the average project familiarity across team members.
+
+        stress(members):
+            Returns the average stress level among members.
+
+        stats(members):
+            Aggregates and returns all team statistics as a DTO object.
+
+        meetingsession(session, workhours):
+            Simulates a meeting, improving familiarity and consuming work hours.
+
+        training(session, workhours, mean_real_throughput):
+            Simulates training to improve members' experience and motivation.
+
+        work(session, workpack, workpackstatus, currentday):
+            Simulates a complete workday, including meetings, training, and task work.
+
+        apply_weekend_stress_reduction(session):
+            Reduces member stress at specified intervals.
+
+        conduct_meetings(session, workpackstatus, currentday, remainingworkhours):
+            Schedules meetings for the workday.
+
+        conduct_training(session, workpackstatus, remainingworkhours):
+            Manages training sessions within time constraints.
+
+        apply_overtime_stress(session, workpack):
+            Increases members' stress due to overtime.
+
+        task_work(session, hours, workpack):
+            Orchestrates task assignment and completion for all team members.
+
+    Raises:
+        TypeError: If required attributes are missing.
+        ValueError: For invalid input values or configuration.
+
+    """
+
     name = models.CharField(max_length=32, default="team")
     user_scenario = models.OneToOneField(
         UserScenario,
@@ -37,349 +97,933 @@ class Team(models.Model):
         related_name="team",
     )
 
-    def num_communication_channels(self, n):
-        """Returns the number of communication channels of the team."""
-        return (n * (n - 1)) / 2
+    @staticmethod
+    def num_communication_channels(team_size: int) -> int:
+        """
+        Returns the number of communication channels in a team.
 
-    def efficiency(self, session):
-        """Returns the team's efficiency."""
-        c = self.num_communication_channels(len(session.members))
-        return 1 / (1 + (c / 20 - 0.05))
+        In a team of n people, each person can communicate with n-1 others.
+        The total number of unique communication channels is n(n-1)/2.
 
-    @property
-    def management_skill(self):
-        """Returns the team's management skill."""
-        return 0.5  # TODO: implement
+        Args:
+            team_size: The number of team members
 
-    def motivation(self, members):
-        """Returns the team's motivation."""
+        Returns:
+            The number of unique communication channels
+
+        Raises:
+            ValueError: If n is negative
+        """
+        if team_size < 0:
+            raise ValueError("Number of team members cannot be negative")
+
+        return int((team_size * (team_size - 1)) // 2)
+
+    def efficiency(self, session) -> float:
+        """
+        Returns the team's efficiency based on communication channels.
+
+        Efficiency decreases as the number of communication channels increases,
+        following the principle that more communication paths increase complexity
+        and reduce overall team efficiency.
+
+        Args:
+            session: The session containing team members
+
+        Returns:
+            float: Efficiency value between 0 and 1, where higher values
+                  indicate better efficiency
+
+        Raises:
+            TypeError: If session or session.members is None
+        """
+
+        if session is None or not hasattr(session, "members"):
+            raise TypeError("Session with members attribute is required.")
+
+        # Constants that determine the efficiency curve
+        # Controls how quickly efficiency drops with more channels
+        CHANNEL_SCALING_FACTOR = 20.0
+        # Small positive offset to prevent division by zero
+        EFFICIENCY_OFFSET = 0.05
+
+        # Calculate communication channels
+        num_members = len(session.members)
+        channels = self.num_communication_channels(num_members)
+
+        # Calculate efficiency using the inverse relationship with communication channels
+        return 1 / (1 + (channels / CHANNEL_SCALING_FACTOR - EFFICIENCY_OFFSET))
+
+    def management_skill(self, session: CachedScenario) -> float:
+        """
+        Returns the team's management skill as a probability value.
+
+        This value represents the likelihood of producing correct task specifications.
+        It's calculated based on the management_quality of team members' skill types,
+        weighted by their experience level and current motivation.
+
+        Returns:
+            float: A value between 0.0 and 1.0 representing management skill
+        """
+
+        if not hasattr(self, "members") or not session.members.exists():
+            return 0.0  # No members, no management skill
+
+        members = session.members.all()
+
+        # Calculate weighted management quality based on each member's skill type,
+        # experience level and motivation
+        weighted_quality_sum = 0
+        total_weight = 0
+
+        for member in members:
+            if member.skill_type:
+                # Higher weight for members with greater experience and motivation
+                weight = 1.0 + member.xp + (member.motivation / 2)
+
+                # Convert management_quality (0-100) to a 0-1 scale
+                quality = member.skill_type.management_quality / 100
+
+                weighted_quality_sum += weight * quality
+                total_weight += weight
+
+        if total_weight == 0:
+            return 0.0  # No members, no management skill
+
+        # Return normalized management skill between 0.0 and 1.0
+        return min(1.0, max(0.0, weighted_quality_sum / total_weight))
+
+    @staticmethod
+    def motivation(members) -> float:
+        """
+        Calculate the team's average motivation level.
+
+        Args:
+            members: Collection of team members
+
+        Returns:
+            float: Average motivation value between 0.0 and 1.0
+
+        Raises:
+            TypeError: If members parameter is None
+        """
+
         if members is None:
             raise TypeError("Attribute members is required")
         if len(members) == 0:
             return 0
-        return mean([m.motivation for m in members])
 
-    def familiarity(self, members):
-        """Returns the team's familiarity."""
+        return mean([member.motivation for member in members])
+
+    @staticmethod
+    def familiarity(members) -> float:
+        """
+        Calculate the team's average familiarity level.
+
+        This metric represents how familiar team members are with the project's tasks.
+        Higher values indicate better team knowledge of the codebase and requirements.
+
+        Args:
+            members: Collection of team members
+
+        Returns:
+            float: Average familiarity value between 0.0 and 1.0
+
+        Raises:
+            TypeError: If members parameter is None
+        """
+
         if members is None:
             raise TypeError("Attribute members is required")
         if len(members) == 0:
             return 0
-        return mean([m.familiarity for m in members])
 
-    def stress(self, members=None):
-        """Returns the team's stress."""
+        return mean([member.familiarity for member in members])
+
+    @staticmethod
+    def stress(members) -> float:
+        """
+        Calculate the team's average stress level.
+
+        This metric represents how stressed team members are with the project's tasks.
+        Higher values indicate higher team stress level.
+
+        Args:
+            members: Collection of team members
+
+        Returns:
+            float: Average stress level value between 0.0 and 1.0
+
+        Raises:
+            TypeError: If members parameter is None
+        """
         if members is None:
             raise TypeError("Attribute members is required")
         if len(members) == 0:
             return 0
+
         return mean([m.stress for m in members])
 
     def stats(self, members) -> TeamStatsDTO:
-        """Returns all team stats."""
+        """
+        Return all team statistics as a data transfer object.
+
+        Aggregates motivation, familiarity, and stress metrics into a single DTO
+        for convenient access and transmission.
+
+        Args:
+            members: Collection of team members
+
+        Returns:
+            TeamStatsDTO: Object containing all team statistics
+
+        Raises:
+            TypeError: If members parameter is None
+            ValueError: If members parameter is empty
+        """
+
+        if members is None:
+            raise TypeError("Attribute members is required")
+        if not members:
+            raise ValueError("Attribute members cannot be empty")
+
         return TeamStatsDTO(
             motivation=self.motivation(members),
             familiarity=self.familiarity(members),
             stress=self.stress(members),
         )
 
-    # increases familiarity with the project for each member
-    def meeting(self, session: CachedScenario, work_hours) -> int:
+    @staticmethod
+    def meeting(session: CachedScenario, work_hours: int) -> int:
+        """
+        Simulate a team meeting that increases members' familiarity with solved tasks.
+
+        During a meeting, team members become familiar with additional tasks based on
+        the configured number of tasks that can be discussed per meeting.
+
+        Args:
+            session: The cached scenario containing tasks and team members
+            work_hours: Available work hours before the meeting
+
+        Returns:
+            int: Remaining work hours after the meeting (1 hour consumed)
+
+        Raises:
+            ValueError: If work_hours is less than 1
+            TypeError: If session is None or lacks required attributes
+        """
+
+        if session is None:
+            raise TypeError("Session parameter is required")
+        if not hasattr(session, "tasks") or not hasattr(session, "members"):
+            raise TypeError("Session must have 'tasks' and 'members' attributes")
+        if work_hours < 1:
+            raise ValueError("Work hours must be at least 1")
+
+        # Get configuration and solved tasks once to avoid repeated calls
         solved_tasks = session.tasks.solved()
+        solved_tasks_count = len(solved_tasks)
+        tasks_per_meeting = session.scenario.config.done_tasks_per_meeting
+
+        # Update each member's familiarity
         for member in session.members:
-            tasks_in_meeting = session.scenario.config.done_tasks_per_meeting
+            # Increase familiar tasks up to the maximum number of solved tasks
 
             member.familiar_tasks = min(
-                member.familiar_tasks + tasks_in_meeting, len(solved_tasks)
+                member.familiar_tasks + tasks_per_meeting, solved_tasks_count
             )
-            # increase familiarity of member
-            member.calculate_familiarity(len(solved_tasks))
 
+            # Update the familiarity percentage
+            member.calculate_familiarity(solved_tasks_count)
+
+        # Return remaining work hours
         return work_hours - 1
 
+    @staticmethod
     def training(
-        self, session: CachedScenario, work_hours, mean_real_throughput
-    ) -> None:
+        session: CachedScenario, work_hours: int, mean_real_throughput: float
+    ) -> int:
+        """
+        Simulate team training that increases member experience and motivation.
+
+        Training helps members with lower throughput catch up to the team's average.
+        Members whose throughput is already above average do not gain additional experience.
+
+        Args:
+            session: The cached scenario containing team members
+            work_hours: Available work hours before training
+            mean_real_throughput: The team's average throughput
+
+        Returns:
+            int: Remaining work hours after the training (1 hour consumed)
+
+        Raises:
+            ValueError: If work_hours is less than 1
+            TypeError: If session is None or lacks required attributes
+        """
+
+        if session is None:
+            raise TypeError("Session parameter is required")
+        if not hasattr(session, "members") or not hasattr(session, "scenario"):
+            raise TypeError("Session must have members and scenario attributes")
+        if work_hours < 1:
+            raise ValueError("Not enough work hours available for training")
+
+        train_skill_increase_rate = session.scenario.config.train_skill_increase_rate
+
+        MOTIVATION_BOOST = 0.1
 
         for member in session.members:
-            delta = mean_real_throughput - (
-                member.skill_type.throughput * (1 + member.xp)
-            )
+            # Calculate the difference between team average and member's throughput
+            members_throughput = member.skill_type.throughput * (1 + member.xp)
+            delta = mean_real_throughput - members_throughput
+
+            # Only improve members who are below the team average
             if delta > 0:
-                xp = (delta * session.scenario.config.train_skill_increase_rate) / (
-                    1 + member.xp
-                ) ** 2
-                member.xp += xp
+                # Experience gain is inversely proportional to current experience level
+                xp_gain = (delta * train_skill_increase_rate) / (1 + member.xp) ** 2
+                member.xp += xp_gain
 
-                member.motivation = min(1, member.motivation + 0.1)
+                # Boost motivation for successful training
+                member.motivation = min(1.0, member.motivation + MOTIVATION_BOOST)
 
-        work_hours -= 1
+        # Return remaining work hours
+        return work_hours - 1
 
-    # ein tag
     def work(
-        self, session: CachedScenario, workpack: Workpack, workpack_status, current_day,
-    ):
+        self,
+        session: CachedScenario,
+        workpack: Workpack,
+        workpack_status,
+        current_day: int,
+    ) -> None:
+        """
+        Simulate a complete workday for the team with meetings, training, and task work.
 
-        # work hours
+        This method orchestrates all team activities during a workday:
+        1. Calculates staff costs
+        2. Reduces stress on weekends (every 5th day)
+        3. Conducts scheduled meetings
+        4. Performs training sessions if scheduled
+        5. Applies overtime stress to team members
+        6. Allocates remaining time to task work
+
+        Args:
+            session: The cached scenario containing team members and tasks
+            workpack: Configuration for the current work period
+            workpack_status: Status tracking for workpack activities
+            current_day: Current day index in the simulation
+
+        Returns:
+            None
+        """
+
         NORMAL_WORK_HOUR_DAY: int = 8
+
+        # Calculate total work hours including overtime
         remaining_work_hours = NORMAL_WORK_HOUR_DAY + workpack.overtime
-        # start = time.perf_counter()
-        # logging.warn(f"Filter Members took {time.perf_counter() - start} secs")
-        staff_cost = sum([m.skill_type.cost_per_day for m in session.members])
-        # logging.debug(f"staff cost: {staff_cost}")
+
+        # Calculate and apply staff costs
+        staff_cost = sum(member.skill_type.cost_per_day for member in session.members)
         session.scenario.state.cost += staff_cost
 
-        # Every 5th day, the stress is reduces by the weekend reduction
-        # (5 because we only count workdays)
+        # Every 5th day, the stress is reduced by stress_weekend_reduction
         if session.scenario.state.day % 5 == 0:
-            for member in session.members:
-                member.stress = max(
-                    0, member.stress - session.scenario.config.stress_weekend_reduction
-                )
+            self._apply_weekend_stress_reduction(session)
 
-        # 1. meeting
-        for _ in range(workpack_status.meetings_per_day[current_day]):
-            remaining_work_hours = self.meeting(session, remaining_work_hours)
+        # 1. Conduct scheduled meetings
+        remaining_work_hours = self._conduct_meetings(
+            session, workpack_status, current_day, remaining_work_hours
+        )
 
-        # 2. training
-        remaining_trainings_today = workpack_status.remaining_trainings
-        if remaining_trainings_today > 0:
-            # todo philip: put this in function
-            if remaining_trainings_today > remaining_work_hours:
-                workpack_status.remaining_trainings = (
-                    remaining_trainings_today - remaining_work_hours
-                )
-                remaining_trainings_today = remaining_work_hours
-            else:
-                workpack_status.remaining_trainings = 0
+        # 2. Conduct training sessions if scheduled
+        remaining_work_hours = self._conduct_training(
+            session, workpack_status, remaining_work_hours
+        )
 
-            mean_real_throughput_of_team = mean(
-                [
-                    (member.skill_type.throughput * (1 + member.xp))
-                    for member in session.members
-                ]
-            )
-            for _ in range(remaining_trainings_today):
-                self.training(
-                    session, remaining_work_hours, mean_real_throughput_of_team,
-                )
+        # Apply overtime stress to team members
+        self._apply_overtime_stress(session, workpack)
 
-        # If the member has to work overtime hours the extra stress is added
-        # This also works for the negative case
-        for member in session.members:
-            member.stress = min(
-                1,
-                workpack.overtime * session.scenario.config.stress_overtime_increase
-                + member.stress,
-            )
-
-        # 3. task work
-        # start = time.perf_counter()
+        # 3. Allocate remaining time to task work
         self.task_work(session, remaining_work_hours, workpack)
-        # logging.warn(f"Task work took {time.perf_counter() - start} secs")
 
-    # def work(workpack)
-    # 1. meeting (done)
-    # self.meeting(workpack) (zieht Zeit vom tag ab)
-    # 2. training
-    # self.training(workpack) (zieht Zeit vom tag ab)
+    @staticmethod
+    def _apply_weekend_stress_reduction(session: CachedScenario) -> None:
+        """Apply weekend stress reduction to all team members."""
+        for member in session.members:
+            member.stress = max(
+                0, member.stress - session.scenario.config.stress_weekend_reduction
+            )
 
-    # 3. ab hier geht um tasks
-    # self.task_work()
+    def _conduct_meetings(
+        self,
+        session: CachedScenario,
+        workpack_status,
+        current_day: int,
+        remaining_work_hours: int,
+    ) -> int:
+        """Conduct scheduled meetings and return remaining work hours."""
+        for _ in range(workpack_status.meetings_per_day[current_day]):
+            if remaining_work_hours >= 1:
+                remaining_work_hours = self.meeting(session, remaining_work_hours)
+
+        return remaining_work_hours
+
+    def _conduct_training(
+        self, session: CachedScenario, workpack_status, remaining_work_hours: int
+    ) -> int:
+        """Conduct training sessions and return remaining work hours."""
+        remaining_trainings_today = workpack_status.remaining_trainings
+
+        if remaining_trainings_today <= 0:
+            return remaining_work_hours
+
+        # Adjust training sessions based on available hours
+        if remaining_trainings_today > remaining_work_hours:
+            workpack_status.remaining_trainings = (
+                remaining_trainings_today - remaining_work_hours
+            )
+            remaining_trainings_today = remaining_work_hours
+        else:
+            workpack_status.remaining_trainings = 0
+
+        # Calculate team's average throughput
+        mean_real_throughput_of_team = mean(
+            [
+                member.skill_type.throughput * (1 + member.xp)
+                for member in session.members
+            ]
+        )
+
+        # Conduct training sessions
+        for _ in range(remaining_trainings_today):
+            if remaining_work_hours >= 1:
+                remaining_work_hours = self.training(
+                    session, remaining_work_hours, mean_real_throughput_of_team
+                )
+
+        return remaining_work_hours
+
+    @staticmethod
+    def _apply_overtime_stress(session: CachedScenario, workpack: Workpack) -> None:
+        """Apply stress from overtime to all team members."""
+        for member in session.members:
+            stress_increase = (
+                workpack.overtime * session.scenario.config.stress_overtime_increase
+            )
+            member.stress = min(1, member.stress + stress_increase)
 
     def task_work(self, session: CachedScenario, hours: int, workpack: Workpack):
+        """
+        Handles task work for all team members during a work day.
+
+        This method:
+        1. Processes unit tests if enabled in workpack
+        2. Fixes bugs if enabled in workpack
+        3. Completes new tasks based on each member's capacity
+
+        Args:
+            session: The cached scenario containing tasks and team members
+            hours: Available work hours for task work
+            workpack: Configuration for the current work period
+        """
+
+        if hours <= 0:
+            return  # No time left for task work
+
         tasks = session.tasks
-        for m in session.members:
-            n, poisson_value = m.n_tasks(hours, session)
+        tasks_processed = {member.id: 0 for member in session.members}
+
+        for member in session.members:
+            # Calculate the number of tasks that the member can do in the given hours
+            capacity, poisson_value = member.calculate_number_of_tasks(hours, session)
+
+            # Track Poisson distribution statistics
             session.scenario.state.poisson_sum += poisson_value
             session.scenario.state.poison_counter += 1
-            if workpack.unittest:
+
+            # Process unit tests
+            if workpack.unittest and capacity > 0:
                 tasks_to_test = tasks.done()
-                while n and len(tasks_to_test):
-                    t: Task = tasks_to_test.pop()
-                    t.unit_tested = True
-                    n -= 1
-            if workpack.bugfix:
+                tests_performed = min(capacity, len(tasks_to_test))
+
+                for _ in range(tests_performed):
+                    if not tasks_to_test:
+                        break
+
+                    task = tasks_to_test.pop()
+                    task.unit_tested = True
+                    tasks_processed[member.id] += 1
+                    capacity -= 1
+
+            # Fix bugs
+            if workpack.bugfix and capacity > 0:
                 tasks_to_fix = tasks.bug()
-                while n and len(tasks_to_fix):
-                    t: Task = tasks_to_fix.pop()
-                    t.bug = False
-                    n -= 1
-            tasks_to_do = tasks.todo()
-            while n and len(tasks_to_do):
-                t: Task = tasks_to_do.pop()
-                t.done = True
-                error_increase = m.solve_task(t)
-                t.bug = probability(
-                    (m.skill_type.error_rate + m.stress - error_increase) / 3
-                )
-                t.correct_specification = probability(self.management_skill)
-                t.unit_tested = False
-                t.integration_tested = False
-                m.familiar_tasks += 1
-                if t.bug:
-                    m.stress = min(
-                        (1, m.stress + self.user_scenario.config.stress_error_increase)
+                bugs_fixed = min(capacity, len(tasks_to_fix))
+
+                for _ in range(bugs_fixed):
+                    if not tasks_to_fix:
+                        break
+
+                    task = tasks_to_fix.pop()
+                    task.bug = False
+                    tasks_processed[member.id] += 1
+                    capacity -= 1
+
+            # Work on new tasks with remaining capacity
+            if capacity > 0:
+                tasks_to_do = tasks.todo()
+                tasks_completed = min(capacity, len(tasks_to_do))
+
+                for _ in range(tasks_completed):
+                    if not tasks_to_do:
+                        break
+
+                    task = tasks_to_do.pop()
+                    task.done = True
+
+                    # Calculate error rate reduction based on member's skill
+                    error_increase = member.solve_task(task)
+
+                    # Determine if task has a bug based on member's error rate
+                    bug_probability = (
+                        member.skill_type.error_rate + member.stress - error_increase
+                    ) / 3
+                    task.bug = probability(bug_probability)
+
+                    # Set other task attributes
+                    task.correct_specification = probability(
+                        self.management_skill(member)
                     )
-                n -= 1
+                    task.unit_tested = False
+                    task.integration_tested = False
 
-    # 3. unit tests (poisson zahl z.B. *1.3, unit test könnte schneller gehen als task machen)
-    # alle tasks aus db holen die unit tested werden müssen (TaskStatus.done() (sind alle tasks die done sind und jetzt unit tested werden können)
-    # junior skill type würde leichte tasks nehmen, senior schwere (am anfang einfach zufällig)
-    # TaskStatus.done() gibt liste mit done tasks zurück -> holen 12 zufällig raus -> setzen unit_tested auf True
-    # (task hat status unit_tested wenn er unit tested wurde UND bug False; \\ hat status BUG wenn unit_tested true und bug true
-    # 4. integration tests: kann tested werden wenn task den status unit_tested hat (testing, wird vielleicht nur von tester skill type gemacht (später irgendwann, jetzt einfach von developer))
-    # wenn integration tested status -> höchster status den task haben kann (diesen status gibt es nur wenn BUG==False)
-    # 5. bugfix
-    # 6. tasks_machen (macht entwickler fehler oder nicht -> bug True/False)
-    # brauchen fallback, wenn keine unit tests gibt dann sollen die stunden auf andere sachen verteilt werden
+                    # Update member stats
+                    member.familiar_tasks += 1
+                    tasks_processed[member.id] += 1
 
-    # def meeting(workpack)
-    # for m in self.members:
-    # workpack.meeting -
-    # in scenario config ist definiert wie viele tasks pro meeting besprochen werden können => X
-    # m.familiar_tasks = min(total_tasks_done, m.familiar_tasks + X) => rohwert von tasks
-    # m.familiarity = proznet wert (HIER NICHT BERECHNEN, wird später automatisch berechnet
+                    # Increase stress if member introduced a bug
+                    if task.bug:
+                        stress_increase = session.scenario.config.stress_error_increase
+                        member.stress = min(
+                            1.0,
+                            member.stress + stress_increase,
+                        )
 
-    # in scrum team muss man nur familiar sein mit tasks aus seinem team
-    # bulk update m.save() (angeben welche felder/oder einfach alle (familiar_tasks, familiarity))
+                    capacity -= 1
 
-    # def teamevent()
+            # Update member familiarity after completing tasks
+            member.calculate_familiarity(len(tasks.solved()))
 
 
 class SkillTypeInfo(models.Model):
-    description = models.CharField(max_length=255, validators=[
-        MaxLengthValidator(255, "Text is longer than 255 characters.")])
+    """
+    Additional information about a skill type.
+
+    Contains detailed metrics related to expected task performance and costs
+    that complement the base SkillType model.
+    """
+
+    description = models.CharField(
+        max_length=255,
+        validators=[MaxLengthValidator(255, "Text is longer than 255 characters.")],
+        help_text="Detailed description of the skill type",
+    )
+
     min_weekly_tasks = models.FloatField(
-        validators=[MinValueValidator(0.0)], default=0)
+        validators=[MinValueValidator(0.0)],
+        default=0,
+        help_text="Minimum number of tasks expected per week",
+    )
+
     max_weekly_tasks = models.FloatField(
-        validators=[MinValueValidator(0.0)], default=0)
+        validators=[MinValueValidator(0.0)],
+        default=0,
+        help_text="Maximum number of tasks expected per week",
+    )
+
     avg_weekly_tasks = models.FloatField(
-        validators=[MinValueValidator(0.0)], default=0)
+        validators=[MinValueValidator(0.0)],
+        default=0,
+        help_text="Average number of tasks expected per week",
+    )
+
     standard_deviation_weekly_tasks = models.FloatField(
-        validators=[MinValueValidator(0.0)], default=0)
+        validators=[MinValueValidator(0.0)],
+        default=0,
+        help_text="Standard deviation in weekly task completion",
+    )
+
     cost_per_task = models.FloatField(
-        validators=[MinValueValidator(0.0)], default=0)
+        validators=[MinValueValidator(0.0)],
+        default=0,
+        help_text="Average cost per task completed",
+    )
+
+    class Meta:
+        verbose_name = "Skill Type Information"
+        verbose_name_plural = "Skill Type Information"
+        ordering = ["description"]
 
     def __str__(self):
-        return self.name
+        return self.description
+
+    def calculate_expected_cost(self, num_weeks: float) -> float:
+        """
+        Calculate the expected cost based on average weekly tasks.
+
+        Args:
+            num_weeks: Number of weeks to calculate for
+
+        Returns:
+            float: The expected cost for the given time period
+        """
+        return self.avg_weekly_tasks * self.cost_per_task * num_weeks
+
+    def is_valid_task_range(self) -> bool:
+        """
+        Validate that the minimum tasks are less than or equal to maximum tasks.
+
+        Returns:
+            bool: True if min_weekly_tasks <= max_weekly_tasks, False otherwise
+        """
+        return self.min_weekly_tasks <= self.max_weekly_tasks
 
 
 class SkillType(models.Model):
-    name = models.CharField(max_length=32, unique=True)
-    cost_per_day = models.FloatField(
-        validators=[MinValueValidator(0.0)], default=100)
-    error_rate = models.FloatField(
-        validators=[MinValueValidator(0.0), MaxValueValidator(1.0)], default=0.05
+    """
+    Represents a specific skill type or role within a team.
+
+    Contains core attributes that define performance characteristics,
+    quality metrics, and associated costs.
+    """
+
+    name = models.CharField(
+        max_length=32,
+        unique=True,
+        help_text="Name of the skill type (e.g., 'Junior Developer')",
     )
+
+    cost_per_day = models.FloatField(
+        validators=[MinValueValidator(0.0)],
+        default=100,
+        help_text="Daily cost for this skill type",
+    )
+
+    error_rate = models.FloatField(
+        validators=[MinValueValidator(0.0), MaxValueValidator(1.0)],
+        default=0.05,
+        help_text="Probability of introducing errors (0.0 to 1.0)",
+    )
+
     throughput = models.FloatField(
-        validators=[MinValueValidator(0.0)], default=1)
+        validators=[MinValueValidator(0.0)],
+        default=1,
+        help_text="Base productivity multiplier",
+    )
+
     management_quality = models.PositiveSmallIntegerField(
-        validators=[MinValueValidator(0), MaxValueValidator(100)], default=0
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        default=0,
+        help_text="Management skill quality (0-100)",
     )
     development_quality = models.PositiveSmallIntegerField(
-        validators=[MinValueValidator(0), MaxValueValidator(100)], default=100
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        default=100,
+        help_text="Development skill quality (0-100)",
     )
     signing_bonus = models.FloatField(
-        validators=[MinValueValidator(0.0)], default=0)
+        validators=[MinValueValidator(0.0)],
+        default=0,
+        help_text="One-time bonus paid when hiring",
+    )
 
     extra_info = models.OneToOneField(
         SkillTypeInfo,
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        default=None
+        default=None,
+        related_name="skill_type",
+        help_text="Detailed information about this skill type",
     )
+
+    class Meta:
+        verbose_name = "Skill Type"
+        verbose_name_plural = "Skill Types"
+        ordering = ["name"]
+        indexes = [
+            models.Index(fields=["name"]),
+        ]
 
     def __str__(self):
         return self.name
 
+    def calculate_effective_throughput(self, experience: float = 0.0) -> float:
+        """
+        Calculate effective throughput considering experience.
+
+        Args:
+            experience: Experience multiplier (default: 0.0)
+
+        Returns:
+            float: The effective throughput value
+        """
+        return self.throughput * (1 + experience)
+
+    def calculate_total_cost(self, days: int) -> float:
+        """
+        Calculate the total cost for this skill type over a period.
+
+        Args:
+            days: Number of days to calculate cost for
+
+        Returns:
+            float: Total cost including daily rate and signing bonus
+        """
+        return (self.cost_per_day * days) + self.signing_bonus
+
+    @property
+    def has_additional_info(self) -> bool:
+        """Check if this skill type has additional information."""
+        return self.extra_info is not None
+
+    @property
+    def quality_rating(self) -> float:
+        """
+        Calculate an overall quality rating based on development and management quality.
+
+        Returns:
+            float: Quality rating between 0.0 and 1.0
+        """
+        return (self.development_quality + self.management_quality) / 200.0
+
 
 class Member(models.Model):
-    xp: float = models.FloatField(default=0.0, validators=[
-                                  MinValueValidator(0.0)])
+    """
+    Represents a team member with skills, attributes, and performance metrics.
+
+    Members have various characteristics that affect their performance including
+    experience level, motivation, familiarity with tasks, and stress level.
+    Each member belongs to a team and has a specific skill type.
+    """
+
+    # Experience points - affects productivity and error rates
+    xp = models.FloatField(
+        default=0.0,
+        validators=[MinValueValidator(0.0)],
+        help_text="Experience level of the member (0.0+)",
+    )
+
+    # Motivation level - affects productivity and quality
     motivation = models.FloatField(
-        default=0.75, validators=[MinValueValidator(0.0), MaxValueValidator(1.0)]
+        default=0.75,
+        validators=[MinValueValidator(0.0), MaxValueValidator(1.0)],
+        help_text="Motivation level of the member (0.0-1.0)",
     )
-    familiar_tasks = models.IntegerField(default=0)
+
+    # Number of tasks the member is familiar with
+    familiar_tasks = models.IntegerField(
+        default=0,
+        validators=[MinValueValidator(0)],
+        help_text="Number of tasks the member is familiar with",
+    )
+
+    # Familiarity ratio (familiar_tasks / total_tasks)
     familiarity = models.FloatField(
-        default=0.0, validators=[MinValueValidator(0.0), MaxValueValidator(1.0)]
+        default=0.0,
+        validators=[MinValueValidator(0.0), MaxValueValidator(1.0)],
+        help_text="Ratio of familiar tasks to total tasks (0.0-1.0)",
     )
+
+    # Stress level - affects error rates and efficiency
     stress = models.FloatField(
-        default=0.1, validators=[MinValueValidator(0.0), MaxValueValidator(1.0)]
+        default=0.1,
+        validators=[MinValueValidator(0.0), MaxValueValidator(1.0)],
+        help_text="Current stress level of the member (0.0-1.0)",
     )
+
+    # Relationships
     team = models.ForeignKey(
-        Team, on_delete=models.CASCADE, related_name="members")
-    team = models.ForeignKey(
-        Team, on_delete=models.CASCADE, related_name="members")
+        Team,
+        on_delete=models.CASCADE,
+        related_name="members",
+        help_text="The team this member belongs to",
+    )
+
     skill_type = models.ForeignKey(
         SkillType,
         on_delete=models.CASCADE,
-        related_name="member",
+        related_name="members",
         blank=True,
         null=True,
+        help_text="The skill type of this member",
     )
 
+    # Constants
+    IDEAL_STRESS_LEVEL = 0.2
+    MOTIVATION_ADJUSTMENT_FACTOR = 0.01
+    TASK_SCALING_FACTOR = 0.2
+
+    class Meta:
+        verbose_name = "Team Member"
+        verbose_name_plural = "Team Members"
+        ordering = ["team", "skill_type__name"]
+        indexes = [
+            models.Index(fields=["team"]),
+            models.Index(fields=["skill_type"]),
+        ]
+
     def __str__(self):
-        return f"{self.skill_type.name} Member"
+        skill_name = "Unassigned" if self.skill_type is None else self.skill_type.name
+        return f"{skill_name} Member"
+
+    def clean(self):
+        """Validate the model before saving."""
+        super().clean()
+        if self.familiar_tasks < 0:
+            raise ValidationError({"familiar_tasks": "Cannot be negative"})
 
     @property
     def efficiency(self) -> float:
-        """Returns the efficiency of the member"""
-        m_ids = set()
+        """
+        Calculate the efficiency of the member based on their attributes and team size.
 
-        def st(s):
-            return 1 - (abs(s - 0.2))  # 0.2 is the ideal stress level
+        The efficiency is calculated from:
+        - Familiarity with tasks
+        - Current motivation level
+        - Stress level (with 0.2 being the optimal stress level)
+        - Team size (teams with more than 3 members get a 10% boost)
 
-        sum_val = (self.familiarity + self.motivation + st(self.stress)) / 3
+        Returns:
+            float: Efficiency value between 0.0 and 1.0
+        """
 
-        for m in self.team.members.all():
-            m_ids.add(m.id)
+        # Calculate optimal stress contribution
+        optimal_stress_contribution = 1 - abs(self.stress - self.IDEAL_STRESS_LEVEL)
 
-        if len(m_ids) > 3:
-            return min(sum_val * 1.1, 1)
+        # Calculate base efficiency from member attributes
+        base_efficiency = (
+            self.familiarity + self.motivation + optimal_stress_contribution
+        ) / 3
+
+        # Get team size and apply team size bonus if applicable
+        team_size = self.team.members.count()
+
+        if team_size > 3:
+            # Apply a 10% bonus for larger teams, capped at 1.0
+            return min(base_efficiency * 1.1, 1.0)
         else:
-            return sum_val
+            return base_efficiency
 
-    def calculate_familiarity(self, solved_tasks):
+    def calculate_familiarity(self, solved_tasks: int) -> float:
+        """
+        Calculate the familiarity ratio based on known tasks versus total solved tasks.
+
+        Familiarity represents the proportion of tasks a team member is familiar with
+        compared to the total number of tasks they've solved. This metric indicates
+        how comfortable or experienced the member is with the current work.
+
+        Args:
+            solved_tasks (int): The total number of tasks solved by the team member.
+
+        Returns:
+            float: The calculated familiarity value, normalized to range [0.0, 1.0].
+                - 0.0 indicates no familiarity (when no tasks are solved or known)
+                - 1.0 indicates complete familiarity (all solved tasks are familiar)
+        """
+
         if solved_tasks > 0:
             self.familiarity = self.familiar_tasks / solved_tasks
+        else:
+            self.familiarity = 0.0
 
-    def n_tasks(self, hours: int, session):
+        return self.familiarity
+
+    def calculate_number_of_tasks(self, hours: int, session) -> tuple[int, int]:
         """
-        Returns the number of tasks that the member can do in the given hours.
-        As a second variable it also returns the poisson value it created.
+        Calculate the number of tasks the member can complete in the given hours.
+
+        Uses a Poisson distribution to model task completion with randomness
+        based on the scenario configuration.
+
+        Args:
+            hours (int): Available work hours
+            session: The cached scenario with configuration settings
+
+        Returns:
+            tuple[int, int]: (Number of tasks, Poisson random value used)
         """
-        mu = (
-            hours
-            * ((self.efficiency + self.team.efficiency(session)) / 2)
-            * (self.skill_type.throughput + self.xp)
-        )
 
-        # varying degrees of randomness (none=no randomness, semi=some randomness, full=full randomness)
-        if session.scenario.config.randomness == "none":
-            return int(mu * 0.2), 0
+        if not self.skill_type:
+            return 0, 0
 
-        poisson = np.random.poisson(mu)
-        if session.scenario.config.randomness == "semi":
-            return int(np.mean((poisson, mu)) * 0.2), poisson
+        # Calculate the expected number of tasks (mu parameter for Poisson)
+        member_efficiency = self.efficiency
+        team_efficiency = self.team.efficiency(session)
 
-        return int(poisson * 0.2), poisson
+        # Average the member and team efficiency
+        combined_efficiency = (member_efficiency + team_efficiency) / 2
+
+        # Calculate base throughput from skill type and experience
+        base_throughput = self.skill_type.throughput + self.xp
+
+        # Calculate the expected number of tasks
+        mu = hours * combined_efficiency * base_throughput
+
+        # Handle different randomness settings
+        randomness = session.scenario.config.randomness
+
+        if randomness == "none":
+            # Deterministic mode - no randomness
+            return int(mu * self.TASK_SCALING_FACTOR), 0
+
+        # Generate a random value from Poisson distribution
+        poisson_value = np.random.poisson(mu)
+
+        if randomness == "semi":
+            # Semi-random mode - average of random and deterministic
+            avg_value = np.mean([poisson_value, mu])
+            return int(avg_value * self.TASK_SCALING_FACTOR), poisson_value
+
+        # Fully random mode
+        return int(poisson_value * self.TASK_SCALING_FACTOR), poisson_value
 
     def solve_task(self, task: Task) -> float:
-        """Returns the a likelihood of the member doing making a bug caused by lack of
-        development skill. Also adjusts the member's motivation according to the task's
-        difficulty and the member's skill."""
+        """
+        Solve a task and adjust member's motivation based on the task difficulty.
 
-        # Get difference between task difficulty and member's skill
-        diff = self.skill_type.development_quality - \
-            (task.difficulty / 3) * 100
+        Calculates how well the member's skills match the task difficulty and
+        adjusts their motivation accordingly. Well-matched tasks increase motivation,
+        while mismatched tasks (too easy or too hard) decrease it.
 
-        # If the task difficulty fits the skill type's development quality, motivation goes up
-        # If not (too easy or too difficult) motivation goes down
-        self.motivation = min(
-            self.motivation + round(0.005 - ((abs(diff) / 100) * 0.01), 4), 1
-        )
+        Args:
+            task (Task): The task being solved
 
-        # If the task is too hard for the member the likelihood of an bug increases
-        return min(0, diff / 100)
+        Returns:
+            float: Error rate reduction factor (negative values indicate increased risk)
+        """
+
+        if not self.skill_type:
+            raise ValueError("Member must have a skill type assigned to solve tasks")
+
+        # Calculate the skill-difficulty match (0-100 scale)
+        # Convert task difficulty (1-3) to percentage (33-100)
+        difficulty_percent = (task.difficulty / 3) * 100
+        skill_match = self.skill_type.development_quality - difficulty_percent
+
+        # Calculate motivation adjustment
+        # - Perfect match: positive adjustment
+        # - Poor match: negative adjustment
+        base_adjustment = 0.005
+        difficulty_adjustment = (
+            abs(skill_match) / 100
+        ) * self.MOTIVATION_ADJUSTMENT_FACTOR
+        motivation_change = round(base_adjustment - difficulty_adjustment, 4)
+
+        # Apply motivation change with the upper limit of 1.0
+        self.motivation = min(self.motivation + motivation_change, 1.0)
+
+        # Return error rate adjustment factor
+        # Negative values indicate increased risk of bugs
+        return min(0, skill_match / 100)
