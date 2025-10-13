@@ -602,7 +602,7 @@ class Team(models.Model):
                     member.familiar_tasks += 1
                     tasks_processed[member.id] += 1
 
-                    # Increase stess if member introduced a bug
+                    # Increase stress if member introduced a bug
                     if task.bug:
                         stress_increase = session.scenario.config.stress_error_increase
                         member.stress = min(
