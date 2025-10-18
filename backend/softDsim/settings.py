@@ -18,7 +18,7 @@ import logging.config
 from django.apps import AppConfig
 
 
-configuration = get_config()
+#configuration = get_config()
 
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -183,7 +183,7 @@ LOGGING = {
     },
     "root": {
         "handlers": ["console"],
-        "level": configuration.logging_level,
+        "level": "INFO",
     },
 }
 
@@ -209,7 +209,7 @@ CORS_ORIGIN_ALLOW_ALL = True
 CORS_ALLOW_CREDENTIALS = True
 
 
-if configuration.server:
+if not DEBUG:
     CSRF_COOKIE_SECURE = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SAMESITE = "None"

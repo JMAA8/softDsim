@@ -1,7 +1,7 @@
 name: softdsim
 
 services:
-  postgres_db:
+  database:
     image: postgres:15
     restart: unless-stopped
     env_file: ../backend/.env
@@ -29,7 +29,7 @@ services:
     ports:
       - 8000:8000
     depends_on:
-      - postgres_db
+      - database
     env_file: ../backend/.env
     networks:
       - softdsim_net
@@ -52,4 +52,3 @@ volumes:
 
 networks:
   softdsim_net:
-  driver: bridge
