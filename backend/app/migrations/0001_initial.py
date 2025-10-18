@@ -296,7 +296,14 @@ class Migration(migrations.Migration):
                 ("id", models.AutoField(primary_key=True, serialize=False)),
                 ("name", models.TextField(default="default_scenario_name")),
                 ("story", models.TextField(blank=True, default="", max_length=65536)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
             ],
+            options={
+                "ordering": ["created_at"],
+                "verbose_name": "Template Scenario",
+                "verbose_name_plural": "Template Scenarios",
+            },
         ),
         migrations.CreateModel(
             name="UserScenario",

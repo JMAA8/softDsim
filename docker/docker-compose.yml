@@ -1,60 +1,55 @@
 name: softdsim
+
 services:
-  maria_application_db:
-    image: mariadb:lts
-    restart: always
+  postgres_db:
+    image: postgres:15
+    restart: unless-stopped
     env_file: ../backend/.env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - 3306:3306
+      - 5432:5432
     volumes:
-      - maria_store:/var/lib/mysql
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
-      start_period: 10s
+      test: ["CMD-SHELL", "pg_isready -U $POSTGRES_USER"]
       interval: 10s
       timeout: 5s
       retries: 5
-    platform: linux
-
-  mongo_template_db:
-    image: mongo:8.0
-    env_file: ../backend/.env
-    ports:
-      - 27017:27017
-    volumes:
-      - mongo_store:/data/db
-    healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
-      interval: 10s
-      retries: 5
-    platform: linux
+    networks:
+      - softdsim_net
 
   backend:
     build:
       context: ..
       dockerfile: docker/Dockerfile.backend
-    restart: always
+    restart: unless-stopped
     ports:
       - 8000:8000
     depends_on:
-      - maria_application_db
-      - mongo_template_db
+      - postgres_db
     env_file: ../backend/.env
-    platform: linux
-
+    networks:
+      - softdsim_net
 
   frontend:
     build:
       context: ..
       dockerfile: docker/Dockerfile.frontend
-    restart: always
+    restart: unless-stopped
     ports:
       - 80:80
     depends_on:
       - backend
-    platform: linux
-
+    networks:
+      - softdsim_net
 
 volumes:
-  maria_store:
-  mongo_store:
+  postgres_data:
+    driver: local
+
+networks:
+  softdsim_net:
+  driver: bridge

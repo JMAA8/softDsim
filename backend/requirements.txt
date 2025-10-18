@@ -11,6 +11,7 @@ numpy
 packaging
 pip
 pluggy
+psycopg2-binary>=2.9
 py
 pycodestyle
 pydantic==1.*

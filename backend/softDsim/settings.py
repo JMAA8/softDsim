@@ -100,13 +100,13 @@ WSGI_APPLICATION = "softDsim.wsgi.application"
 
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.mysql",
-        "NAME": configuration.database_name,
-        "USER": configuration.database_user,
-        "PASSWORD": configuration.database_pass,
-        "HOST": configuration.database_host,
-        "PORT": configuration.database_port,
-    }
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": env("POSTGRES_DB"),
+        "USER": env("POSTGRES_USER"),
+        "PASSWORD": env("POSTGRES_PASSWORD"),
+        "HOST": env("POSTGRES_HOST"),
+        "PORT": env("POSTGRES_PORT"),
+    },
 }
 
 
@@ -117,9 +117,15 @@ AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
     },
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", },
-    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator", },
-    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator", },
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
+    },
 ]
 
 
@@ -172,15 +178,22 @@ LOGGING = {
             "datefmt": "%d.%m %H:%M:%S",
         },
     },
-    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "stdlog"}, },
-    "root": {"handlers": ["console"], "level": configuration.logging_level, },
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "formatter": "stdlog"},
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": configuration.logging_level,
+    },
 }
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "app.api.security.authentication.CsrfExemptSessionAuthentication"
     ],
-    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated",],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
 }
 logging.config.dictConfig(LOGGING)
 
@@ -199,7 +212,7 @@ CORS_ALLOW_CREDENTIALS = True
 if configuration.server:
     CSRF_COOKIE_SECURE = True
     SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SAMESITE = 'None'
-    SESSION_COOKIE_SAMESITE = 'None'
+    CSRF_COOKIE_SAMESITE = "None"
+    SESSION_COOKIE_SAMESITE = "None"
 
 # Needed for post requests
