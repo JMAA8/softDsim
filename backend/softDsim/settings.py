@@ -13,12 +13,7 @@ https://docs.djangoproject.com/en/3.2/ref/settings/
 from pathlib import Path
 import os
 import environ
-from config import get_config
 import logging.config
-from django.apps import AppConfig
-
-
-#configuration = get_config()
 
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.

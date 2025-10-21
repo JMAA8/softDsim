@@ -2,8 +2,8 @@
 set -euo pipefail
 
 MAX_ATTEMPTS=30
-until nc -z $DATABASE_HOST 3306 || [ $MAX_ATTEMPTS -eq 0 ]; do
-    echo "Waiting for MariaDB… attempts left: $MAX_ATTEMPTS"
+until nc -z $POSTGRES_HOST 5432 || [ $MAX_ATTEMPTS -eq 0 ]; do
+    echo "Waiting for PostgreSQL… attempts left: $MAX_ATTEMPTS"
     MAX_ATTEMPTS=$((MAX_ATTEMPTS - 1))
     sleep 2
 done

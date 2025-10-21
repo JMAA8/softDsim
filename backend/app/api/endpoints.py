@@ -22,7 +22,7 @@ from app.api.views.template_scenario import (
     TemplateScenarioUserListView,
     TemplateScenarioView,
     StudioTemplateScenarioView,
-    TemplateScenarioFromStudioView, StudioTemplateScenarioIsPublishedValidatorView, ScenarioCoursesView
+    StudioTemplateScenarioIsPublishedValidatorView, ScenarioCoursesView
 )
 from app.api.views.user import UserView
 # from app.api.views.sim_api import ParameterSimulation
@@ -49,8 +49,6 @@ urlpatterns = [
     path("template-overview", TemplateScenarioUserListView.as_view()),
     path("template-overview/<int:scenario_id>",
          TemplateScenarioUserListView.as_view()),
-    path("template-scenario/from-studio",
-         TemplateScenarioFromStudioView.as_view()),
     # template scenario studio
     path("studio/template-scenario", StudioTemplateScenarioView.as_view()),
     path("studio/template-scenario/<str:scenario_id>",

@@ -1,7 +1,5 @@
 import logging
-from pprint import pprint
 
-from bson import ObjectId
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -16,7 +14,6 @@ from app.models.management_goal import ManagementGoal
 from app.models.model_selection import ModelSelection
 from app.models.question import Question
 from app.models.question_collection import QuestionCollection
-from app.models.score_card import ScoreCard
 from app.models.simulation_end import SimulationEnd
 from app.models.simulation_fragment import SimulationFragment
 from app.models.template_scenario import TemplateScenario
@@ -27,7 +24,6 @@ from app.serializers.template_scenario import (
 from app.serializers.course import (
     CourseNameSerializer,
 )
-from config import get_config
 from history.models.result import Result
 from app.models.event import Event
 from app.models.event import EventEffect
@@ -41,20 +37,16 @@ class TemplateScenarioView(APIView):
     def get(self, request, scenario_id=None, format=None):
         try:
             if scenario_id:
-                template_scenario = TemplateScenario.objects.get(
-                    id=scenario_id)
-                serializer = TemplateScenarioSerializer(
-                    template_scenario, many=False)
+                template_scenario = TemplateScenario.objects.get(id=scenario_id)
+                serializer = TemplateScenarioSerializer(template_scenario, many=False)
                 return Response(serializer.data, status=status.HTTP_200_OK)
 
             template_scenarios = TemplateScenario.objects.all()
-            serializer = TemplateScenarioSerializer(
-                template_scenarios, many=True)
+            serializer = TemplateScenarioSerializer(template_scenarios, many=True)
 
             return Response(serializer.data, status=status.HTTP_200_OK)
         except Exception as e:
-            logging.error(
-                f"{e.__class__.__name__} occurred in GET template-scenario")
+            logging.error(f"{e.__class__.__name__} occurred in GET template-scenario")
             logging.error(f"{str(e)} occurred in GET template-scenario")
             return Response(
                 {
@@ -68,8 +60,7 @@ class TemplateScenarioView(APIView):
     def post(self, request):
 
         try:
-            serializer = TemplateScenarioSerializer(
-                data=request.data, many=False)
+            serializer = TemplateScenarioSerializer(data=request.data, many=False)
             if serializer.is_valid():
 
                 # create method of TemplateScenarioSerializer checks if indexes of components are correct
@@ -78,7 +69,8 @@ class TemplateScenarioView(APIView):
                     serializer.save()
                 except IndexException as e:
                     return Response(
-                        {"message": str(e)}, status=status.HTTP_400_BAD_REQUEST,
+                        {"message": str(e)},
+                        status=status.HTTP_400_BAD_REQUEST,
                     )
 
                 return Response(
@@ -93,8 +85,7 @@ class TemplateScenarioView(APIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
         except Exception as e:
-            logging.error(
-                f"{e.__class__.__name__} occurred in POST template-scenario")
+            logging.error(f"{e.__class__.__name__} occurred in POST template-scenario")
             logging.error(f"{str(e)} occurred in POST template-scenario")
             return Response(
                 {"status": "something went wrong internally", "data": str(e)},
@@ -104,8 +95,7 @@ class TemplateScenarioView(APIView):
     @allowed_roles(["creator", "staff"])
     def delete(self, request, scenario_id=None):
         try:
-            template_scenario = get_object_or_404(
-                TemplateScenario, id=scenario_id)
+            template_scenario = get_object_or_404(TemplateScenario, id=scenario_id)
 
             serializer = TemplateScenarioSerializer(template_scenario)
             template_scenario.delete()
@@ -135,94 +125,114 @@ class TemplateScenarioView(APIView):
         )
         if serializer.is_valid():
             serializer.save()
-            return Response({"status": "success", "data": serializer.data}, status=status.HTTP_200_OK)
+            return Response(
+                {"status": "success", "data": serializer.data},
+                status=status.HTTP_200_OK,
+            )
         else:
             logging.error("Could not patch template scenario")
             logging.debug(serializer.errors)
-            return Response({"status": "error", "data": serializer.errors},status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"status": "error", "data": serializer.errors},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
 
 class StudioTemplateScenarioView(APIView):
-    permission_classes = (IsAuthenticated,)
+    permission_classes = IsAuthenticated
 
     @allowed_roles(["creator"])
     def get(self, request, scenario_id=None):
         try:
-            config = get_config()
-            collection = config.get_mongo_db_scenario_template_collection()
-
             if scenario_id:
-                try:
-                    scenario_template = collection.find_one(
-                        {"_id": ObjectId(scenario_id)})
+                template_scenario = TemplateScenario.objects.get(id=scenario_id)
+                serializer = TemplateScenarioSerializer(template_scenario, many=False)
+                return Response(serializer.data, status=status.HTTP_200_OK)
 
-                    return Response(
-                        dict(status="success", data=serialize_template_scenario(
-                            scenario_template)),
-                        status=status.HTTP_200_OK
-                    )
-                except:
-                    return Response(
-                        dict(status="error",
-                             data=f"No matching scenario template found for <scenario_id>: {scenario_id}"),
-                        status=status.HTTP_404_NOT_FOUND
-                    )
+            template_scenarios = TemplateScenario.objects.all()
+            serializer = TemplateScenarioSerializer(template_scenarios, many=True)
 
-            else:
-                # find all
-                all_scenario_templates = [dict(id=str(document["_id"]), scenario=document["scenario"])
-                                          for document in collection.find({})]
+            return Response(serializer.data, status=status.HTTP_200_OK)
 
-                all_scenarios = TemplateScenario.objects.all()
-
-                return Response(dict(status="success", data=all_scenario_templates), status=status.HTTP_200_OK)
         except Exception as e:
-            return Response(dict(status="error", data="An error occurred while fetching all template scenarios"),
-                            status=status.HTTP_500_INTERNAL_SERVER_ERROR
-                            )
+            logging.error(
+                f"{e.__class__.__name__} occurred in GET studio/template-scenario"
+            )
+            logging.error(f"{str(e)} occurred in GET studio/template-scenario")
+
+            return Response(
+                {
+                    "error": "something went wrong on server side (except clause)",
+                    "data": str(e),
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
 
     @allowed_roles(["creator", "staff"])
     def put(self, request, scenario_id):
         try:
-            config = get_config()
-            collection = config.get_mongo_db_scenario_template_collection()
 
-            if scenario_id:
-                scenario_template = request.data
-
-                if scenario_template == {}:
-                    return Response(
-                        dict(status="error",
-                             data=f"Scenario Template for <scenario_id> '{scenario_id}' can not be empty"),
-                        status=status.HTTP_400_BAD_REQUEST
-                    )
-
-                scenario_template_dto = dict(
-                    scenario=scenario_template)
-
-                response = collection.replace_one(
-                    {"_id": ObjectId(scenario_id)}, scenario_template_dto)
-
-                if response.acknowledged and response.modified_count == 1:
-                    return Response(
-                        dict(status="success"),
-                        status=status.HTTP_200_OK
-                    )
-
-                else:
-                    return Response(
-                        dict(status="error",
-                             data=f"Scenario Template for <scenario_id> '{scenario_id}' couldn't be saved"),
-                        status=status.HTTP_405_METHOD_NOT_ALLOWED
-                    )
-            else:
+            if not scenario_id:
                 return Response(
-                    dict(
-                        status="error", data="Please specify a <scenario_id> as path parameter"),
-                    status=status.HTTP_405_METHOD_NOT_ALLOWED
+                    {
+                        "status": "error",
+                        "data": "Please specify a <scenario_id> as path parameter",
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
 
+            scenario_template = request.data
+            # template_scenario = TemplateScenario.objects.get(id=scenario_id)
+
+            if scenario_template == {} or scenario_template is None:
+                return Response(
+                    {
+                        "status": "error",
+                        "data": f"Scenario Template for <scenario_id> '{scenario_id}' can not be empty",
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            try:
+                template_scenario = TemplateScenario.objects.get(id=scenario_id)
+            except TemplateScenario.DoesNotExist:
+                return Response(
+                    {
+                        "status": "error",
+                        "data": f"Scenario Template for <scenario_id> '{scenario_id}' does not exist",
+                    },
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            # Only allow updating explicit top-level fields stored on the model.
+            updatable_fields = ["name", "story", "studio_template_id", "version"]
+            any_updated = False
+            for field in updatable_fields:
+                if field in scenario_template:
+                    setattr(template_scenario, field, scenario_template[field])
+                    any_updated = True
+
+            if not any_updated:
+                return Response(
+                    {
+                        "status": "error",
+                        "data": "No updatable fields provided. Allowed: name, story, studio_template_id, version",
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            template_scenario.save()
+            serializer = TemplateScenarioSerializer(template_scenario, many=False)
+            return Response(
+                {"status": "success", "data": serializer.data},
+                status=status.HTTP_200_OK,
+            )
+
         except Exception as e:
+            logging.error(
+                f"{e.__class__.__name__} occurred in PUT studio/template-scenario"
+            )
+            logging.error(f"{str(e)} occurred in PUT studio/template-scenario")
             return Response(
                 {"status": "something went wrong internally", "data": str(e)},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -231,51 +241,35 @@ class StudioTemplateScenarioView(APIView):
     @allowed_roles(["creator", "staff"])
     def post(self, request):
         try:
-            config = get_config()
-            collection = config.get_mongo_db_scenario_template_collection()
+            serializer = TemplateScenarioSerializer(data=request.data, many=False)
+            if serializer.is_valid():
 
-            if "clone" in request.query_params:
-                template_scenario = collection.find_one(
-                    {"_id": ObjectId(request.query_params.get("clone"))})
-
-                scenario = next(
-                    component for component in template_scenario["scenario"] if component["type"] == "BASE")
-                scenario["template_name"] = f"{scenario['template_name']} (1)"
-
-                template_scenario_dto = dict(
-                    scenario=template_scenario["scenario"])
-                template_scenario_result = collection.insert_one(
-                    template_scenario_dto)
-                duplicate_template_scenario_id = template_scenario_result.inserted_id
-
-                duplicate_template_scenario = collection.find_one(
-                    {"_id": duplicate_template_scenario_id})
+                # create method of TemplateScenarioSerializer checks if indexes of components are correct
+                # if they're not -> create method will throw IndexException -> notify client that their indexes are wrong
+                try:
+                    serializer.save()
+                except IndexException as e:
+                    return Response(
+                        {"message": str(e)},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
 
                 return Response(
-                    dict(status="success", data=serialize_template_scenario(
-                        duplicate_template_scenario)),
-                    status=status.HTTP_200_OK
+                    {"status": "Template Scenario saved", "data": serializer.data},
+                    status=status.HTTP_200_OK,
                 )
-
             else:
-                scenario_template = request.data
-
-                scenario_template_dto = dict(scenario=scenario_template)
-
-                object_id = collection.insert(scenario_template_dto)
-
-                template_name = [fragment["template_name"]
-                                 for fragment in scenario_template if fragment["type"] == "BASE"][0]
-
+                logging.error("Data for template scenario is not valid")
+                logging.debug(serializer.errors)
                 return Response(
-                    dict(status="success", data={
-                        "name": template_name, "id": str(object_id)}),
-                    status=status.HTTP_200_OK
+                    {"status": "Data is not valid", "error": serializer.errors},
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
 
         except Exception as e:
             logging.error(
-                f"{e.__class__.__name__} occurred in POST studio/template-scenario")
+                f"{e.__class__.__name__} occurred in POST studio/template-scenario"
+            )
             logging.error(f"{str(e)} occurred in POST template-scenario")
             return Response(
                 {"status": "something went wrong internally", "data": str(e)},
@@ -285,108 +279,24 @@ class StudioTemplateScenarioView(APIView):
     @allowed_roles(["creator"])
     def delete(self, request, scenario_id=None):
         try:
-            if scenario_id:
-                config = get_config()
-                collection = config.get_mongo_db_scenario_template_collection()
+            template_scenario = get_object_or_404(TemplateScenario, id=scenario_id)
 
-                response = collection.delete_one(
-                    {"_id": ObjectId(scenario_id)})
-
-                if response.deleted_count == 0:
-                    return Response(
-                        dict(status="error",
-                             data=f"Scenario for <scenario_id> '{scenario_id}' could not be found"),
-                        status=status.HTTP_404_NOT_FOUND
-                    )
-
-                return Response(
-                    dict(status="success", data={"id": scenario_id}),
-                    status=status.HTTP_200_OK
-                )
-            else:
-                return Response(
-                    dict(
-                        status="error", data="Please specify a <scenario_id> as path parameter"),
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-        except:
-            return Response(
-                dict(status="error",
-                     data="An error occurred while fetching all scenarios"),
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
-
-
-class TemplateScenarioFromStudioView(APIView):
-    permission_classes = (IsAuthenticated,)
-
-    @allowed_roles(["creator"])
-    def post(self, request):
-        try:
-
-            if "studio_template_id" not in request.query_params:
-                return Response(dict(status="error", data="Please provide the query parameter <studio_template_id>"),
-                                status=status.HTTP_400_BAD_REQUEST
-                                )
-
-            studio_template_id = request.query_params["studio_template_id"]
-
-            config = get_config()
-            collection = config.get_mongo_db_scenario_template_collection()
-            template_scenario = collection.find_one({"_id": ObjectId(studio_template_id)}, {
-                "scenario": 1, "_id": 0})["scenario"]
-
-            template_scenario[0]["studio_template_id"] = studio_template_id
-
-            logging.info("Creating template scenario from studio")
-            scenario = TemplateScenario()
-            scenario.save()
-
-            caller = {
-                "BASE": handle_base,
-                "QUESTIONS": handle_question,
-                "FRAGMENT": handle_simulation,
-                "MODELSELECTION": handle_model,
-                "EVENT": handle_event,
-            }
-            i = 0
-            for component in template_scenario:
-                try:
-                    i = caller[component.get("type", "not-found")](
-                        component, scenario, i
-                    )
-                except KeyError:
-                    msg = f"Invalid component type {component.get('type')}"
-                    logging.warning(msg)
-                    return Response(
-                        dict(status="error", data=msg, ),
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-
-            scenario.save()
-            set_last_fragement(scenario)
-            logging.info("Template scenario created with id: " +
-                         str(scenario.id))
-
-            # Create Scorecard
-            scorecard = ScoreCard(template_scenario=scenario)
-            scorecard.save()  # TODO: this should be set by the creator in studio
+            serializer = TemplateScenarioSerializer(template_scenario)
+            template_scenario.delete()
 
             return Response(
-                dict(status="success", data={"id": scenario.id}),
-                status=status.HTTP_200_OK,
+                {
+                    "status": "delete successful",
+                    "data": {"name": serializer.data.get("name")},
+                }
             )
 
         except Exception as e:
-            try:
-                scenario.delete()
-            except Exception:
-                logging.warning(
-                    "Could not delete scenario after failed creation")
-            msg = f"{e.__class__.__name__} occured while creating template scenario from studio"
-            logging.error(msg)
+            logging.error(
+                f"{e.__class__.__name__} occurred in DELETE template-scenario with id {scenario_id}"
+            )
             return Response(
-                dict(status="error", data=msg),
+                {"status": "something went wrong internally"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 
@@ -398,7 +308,8 @@ class StudioTemplateScenarioIsPublishedValidatorView(APIView):
 
             if "scenario_id" in request.query_params:
                 template_scenarios = TemplateScenario.objects.filter(
-                    studio_template_id=request.query_params["scenario_id"])
+                    studio_template_id=request.query_params["scenario_id"]
+                )
                 if template_scenarios:
                     return Response(
                         dict(status="success", data=True),
@@ -412,7 +323,9 @@ class StudioTemplateScenarioIsPublishedValidatorView(APIView):
             else:
                 return Response(
                     dict(
-                        status="error", data="Please provide the query parameter <scenario_id>"),
+                        status="error",
+                        data="Please provide the query parameter <scenario_id>",
+                    ),
                     status=status.HTTP_400_BAD_REQUEST,
                 )
         except:
@@ -423,7 +336,9 @@ class StudioTemplateScenarioIsPublishedValidatorView(APIView):
 
 
 def serialize_template_scenario(template_scenario):
-    return dict(id=str(template_scenario["_id"]), scenario=template_scenario["scenario"])
+    return dict(
+        id=str(template_scenario["_id"]), scenario=template_scenario["scenario"]
+    )
 
 
 def handle_base(data, scenario: TemplateScenario, i):
@@ -446,8 +361,7 @@ def handle_base(data, scenario: TemplateScenario, i):
 
 
 def handle_question(data, scenario: TemplateScenario, i):
-    qc = QuestionCollection(
-        index=i, template_scenario=scenario, text=data["text"])
+    qc = QuestionCollection(index=i, template_scenario=scenario, text=data["text"])
     qc.save()
     qi = 0
     for question_data in data.get("questions", []):
@@ -529,24 +443,18 @@ def handle_event(data, scenario: TemplateScenario, i):
     event = Event()
 
     event.template_scenario = scenario
-    event.text = data['text']
-    event.trigger_type = data['trigger_type']
-    event.trigger_comparator = data['trigger_comparator']
+    event.text = data["text"]
+    event.trigger_type = data["trigger_type"]
+    event.trigger_comparator = data["trigger_comparator"]
 
     try:
-        event.trigger_value = float(data['trigger_value'])
+        event.trigger_value = float(data["trigger_value"])
     except:
         event.trigger_value = 0
 
     event.save()
 
-    valued_effect_types = [
-        'budget',
-        'duration',
-        'stress',
-        'motivation',
-        'familiarity'
-    ]
+    valued_effect_types = ["budget", "duration", "stress", "motivation", "familiarity"]
 
     for effect_type in valued_effect_types:
         get_valued_effect(effect_type, data[effect_type], event)
@@ -580,21 +488,21 @@ def get_valued_effect(effect_type: str, value: str, event: Event) -> EventEffect
 def get_tasks_effects(data, event: Event) -> EventEffect:
     effect: EventEffect = EventEffect()
     effect.event = event
-    effect.type = 'tasks'
+    effect.type = "tasks"
     effect.value = 0
 
     try:
-        effect.easy_tasks = int(data['easy_tasks'])
+        effect.easy_tasks = int(data["easy_tasks"])
     except:
         effect.easy_tasks = 0
 
     try:
-        effect.medium_tasks = int(data['medium_tasks'])
+        effect.medium_tasks = int(data["medium_tasks"])
     except:
         effect.medium_tasks = 0
 
     try:
-        effect.hard_tasks = int(data['hard_tasks'])
+        effect.hard_tasks = int(data["hard_tasks"])
     except:
         effect.hard_tasks = 0
 
@@ -613,17 +521,17 @@ def get_effect(data, event, effect_type) -> EventEffect:
         event_effect.value = 0
 
     try:
-        event_effect.easy_tasks = int(data['easy_tasks'])
+        event_effect.easy_tasks = int(data["easy_tasks"])
     except:
         event_effect.easy_tasks = 0
 
     try:
-        event_effect.medium_tasks = int(data['medium_tasks'])
+        event_effect.medium_tasks = int(data["medium_tasks"])
     except:
         event_effect.medium_tasks = 0
 
     try:
-        event_effect.hard_tasks = int(data['hard_tasks'])
+        event_effect.hard_tasks = int(data["hard_tasks"])
     except:
         event_effect.hard_tasks = 0
 
@@ -664,15 +572,13 @@ class TemplateScenarioUserListView(APIView):
             template_scenarios = TemplateScenario.objects.all()
 
             data = [
-                self.get_data_for_single_scenario(
-                    scenario.id, request.user.username)
+                self.get_data_for_single_scenario(scenario.id, request.user.username)
                 for scenario in template_scenarios
             ]
             return Response(data, status=status.HTTP_200_OK)
 
         except Exception as e:
-            logging.error(
-                f"{e.__class__.__name__} occurred in GET template-scenario")
+            logging.error(f"{e.__class__.__name__} occurred in GET template-scenario")
             logging.error(f"{str(e)} occurred in GET template-scenario")
             return Response(
                 {
@@ -684,8 +590,7 @@ class TemplateScenarioUserListView(APIView):
 
     def get_data_for_single_scenario(self, scenario_id: int, username: str):
         template_scenario = TemplateScenario.objects.get(id=scenario_id)
-        serializer = ReducedTemplateScenarioSerializer(
-            template_scenario, many=False)
+        serializer = ReducedTemplateScenarioSerializer(template_scenario, many=False)
         results = Result.objects.filter(
             user_scenario__user__username=username,
             user_scenario__template__id=template_scenario.id,
@@ -707,27 +612,21 @@ class ScenarioCoursesView(APIView):
         """
         courses = Course.objects.filter(scenarios__id=scenario_id)
         serializer = CourseNameSerializer(courses, many=True)
-        response_data = [{
-            "id": course.id,
-            "name": course.name
-        } for course in courses]
+        response_data = [{"id": course.id, "name": course.name} for course in courses]
 
         return Response(response_data, status=status.HTTP_200_OK)
 
     @allowed_roles(["staff"])
     def delete(self, request, scenario_id):
         """
-         Remove a scenario from all the associated courses.
-         """
+        Remove a scenario from all the associated courses.
+        """
         try:
             scenario_id = int(scenario_id)
             if scenario_id < 1:
                 raise ValueError(f"Invalid scenario ID: {scenario_id}")
         except ValueError as e:
-            return Response(
-                {"error": str(e)},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
         scenario = get_object_or_404(TemplateScenario, id=scenario_id)
         courses = Course.objects.filter(scenarios__id=scenario_id)
@@ -737,5 +636,5 @@ class ScenarioCoursesView(APIView):
 
         return Response(
             {"status": f"Scenario {scenario_id} removed from all associated courses."},
-            status=status.HTTP_200_OK
+            status=status.HTTP_200_OK,
         )
