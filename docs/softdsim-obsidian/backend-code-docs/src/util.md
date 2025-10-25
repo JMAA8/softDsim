@@ -4,7 +4,7 @@ This module provides a simple utility function for probability calculations.
 
 ## Functions
 
-### probability(p: float) -> int
+### [[probability]](p: float) -> int
 Returns `True` with probability `p` and `False` with probability `1-p`.
 - **Connections:** Uses Python's `random` module.
 
