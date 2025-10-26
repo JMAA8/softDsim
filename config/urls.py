@@ -18,6 +18,14 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
+from accounts.views import CheckAuthenticatedView, LoginView, RegisterView
+from backend.app.api.security.security import LogoutView
+
 urlpatterns = [
     path("admin/", admin.site.urls),
+    
+    path("register/", RegisterView.as_view(), name="register"),
+    path("login/", LoginView.as_view(), name="login"),
+    path("logout/", LogoutView.as_view(), name="logout"),
+    path("check-authenticated/", CheckAuthenticatedView.as_view(), name="check_authenticated"),
 ]
