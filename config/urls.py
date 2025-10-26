@@ -18,8 +18,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
-from accounts.views import CheckAuthenticatedView, LoginView, RegisterView
-from backend.app.api.security.security import LogoutView
+from accounts.views import CheckAuthenticatedView, LoginView, RegisterView, LogoutView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
