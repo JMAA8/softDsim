@@ -18,7 +18,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
-from accounts.views import CheckAuthenticatedView, LoginView, RegisterView, LogoutView
+from accounts.views import LoginView, RegistrationView, LogoutView
 
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
@@ -29,7 +29,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
-    path("api/register/", RegisterView.as_view(), name="register"),
+    path("api/register/", RegistrationView.as_view(), name="register"),
     path("api/login/", LoginView.as_view(), name="login"),
     path("api/logout/", LogoutView.as_view(), name="logout"),
 ]
