@@ -44,3 +44,6 @@ output.log
 # Obsidian
 # config dir
 .obsidian/
+
+# Debugging folders
+temp_outputs/

@@ -1,4 +1,3 @@
-print("MAIN SCRIPT")
 from random import randint, random
 from statistics import mean
 from typing import List
@@ -15,17 +14,16 @@ from simulation_framework.wrappers import FastSecenario, FastTasks
 from userparameter.set1 import USERPARAMETERS
 
 from io import StringIO
-import boto3
-
-bucket = "softdsim"
-
+import os
+from pathlib import Path
 
 DATAPATH = "~/data"
 RUNNAME = "run1"
-NRUNS = 1_000_000
-SAVE_EVERY = 10_000
+NRUNS = 10
+SAVE_EVERY = 10
 
-Team.objects.create()
+# Local output directory for generated CSVs (relative to this file)
+OUTPUT_DIR = Path(__file__).resolve().parent.parent / "temp_outputs"
 
 
 def init_scenario() -> UserScenario:
@@ -230,11 +228,22 @@ def main():
             print(f"{x} of {NRUNS}")
             csv_buffer = StringIO()
             rec.df().to_csv(csv_buffer)
-            s3_resource = boto3.resource("s3")
-            s3_resource.Object(
-                bucket, f"ID{randint(10000000,99999999)}file{int(x / SAVE_EVERY)}.csv"
-            ).put(Body=csv_buffer.getvalue())
-            rec.clear()
 
+            # Ensure output directory exists
+            try:
+                OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+            except Exception as e:
+                print(f"Failed to create output directory {OUTPUT_DIR}: {e}")
+
+            # Write CSV locally to outputs/ with a unique name
+            local_filename = OUTPUT_DIR / f"softdsim_ID{randint(10000000,99999999)}file{int(x / SAVE_EVERY)}.csv"
+            try:
+                with open(local_filename, "w") as f:
+                    f.write(csv_buffer.getvalue())
+                print(f"Wrote CSV to {local_filename}")
+            except Exception as e:
+                print(f"Failed to write CSV to {local_filename}: {e}")
+
+            rec.clear()
 
 main()
