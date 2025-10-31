@@ -21,6 +21,9 @@ from app.src.util.util import probability
 
 if TYPE_CHECKING:
     from app.cache.scenario import CachedScenario
+import csv
+import os
+import datetime
 
 
 class Team(models.Model):
@@ -165,11 +168,42 @@ class Team(models.Model):
         Returns:
             float: A value between 0.0 and 1.0 representing management skill
         """
+        
+        # TODO: reenable checks, because in intial start there are no members yet
+        # api endpoint /sim/next is used before members are created
+        # and this causes errors. Needs to be fixed properly.
 
-        if not hasattr(self, "members") or not session.members.exists():
+        # if not hasattr(self, "members") or not session.members.exists():
+        #     return 0.0  # No members, no management skill
+
+        # members = session.members.all()
+        
+        # Support both Django QuerySet (has exists()/all()) and plain lists/iterables.
+        if session is None or not hasattr(session, "members"):
+            return 0.0
+
+        members_attr = session.members
+
+        # If it's a QuerySet-like object, use exists()/all()
+        if hasattr(members_attr, "exists"):
+            try:
+                if not members_attr.exists():
+                    return 0.0
+            except Exception:
+                # Fall back to treating as iterable below
+                pass
+
+            try:
+                members = list(members_attr.all())
+            except Exception:
+                # If .all() is not available or fails, coerce to list
+                members = list(members_attr)
+        else:
+            # Assume it's an iterable (like a list)
+            members = list(members_attr)
+
+        if len(members) == 0:
             return 0.0  # No members, no management skill
-
-        members = session.members.all()
 
         # Calculate weighted management quality based on each member's skill type,
         # experience level and motivation
@@ -191,7 +225,8 @@ class Team(models.Model):
             return 0.0  # No members, no management skill
 
         # Return normalized management skill between 0.0 and 1.0
-        return min(1.0, max(0.0, weighted_quality_sum / total_weight))
+        return_value = min(1.0, max(0.0, weighted_quality_sum / total_weight))
+        return return_value
 
     @staticmethod
     def motivation(members) -> float:
@@ -281,11 +316,14 @@ class Team(models.Model):
             TypeError: If members parameter is None
             ValueError: If members parameter is empty
         """
-
-        if members is None:
-            raise TypeError("Attribute members is required")
-        if not members:
-            raise ValueError("Attribute members cannot be empty")
+        # TODO: reenable checks, because in intial start there are no members yet
+        # api endpoint /sim/next is used before members are created
+        # and this causes errors. Needs to be fixed properly.
+        
+        # if members is None:
+        #     raise TypeError("Attribute members is required")
+        # if not members:
+        #     raise ValueError("Attribute members cannot be empty")
 
         return TeamStatsDTO(
             motivation=self.motivation(members),
@@ -593,7 +631,7 @@ class Team(models.Model):
 
                     # Set other task attributes
                     task.correct_specification = probability(
-                        self.management_skill(member)
+                        self.management_skill(session)
                     )
                     task.unit_tested = False
                     task.integration_tested = False
@@ -987,7 +1025,65 @@ class Member(models.Model):
             return int(avg_value * self.TASK_SCALING_FACTOR), poisson_value
 
         # Fully random mode
-        return int(poisson_value * self.TASK_SCALING_FACTOR), poisson_value
+        return_value = int(poisson_value * self.TASK_SCALING_FACTOR), poisson_value
+        
+        # ----------------------------- Debug Logging -----------------------------
+        # Log to CSV for analysis of distribution statistics
+        # Local output directory for generated CSVs (relative to this file)
+        from pathlib import Path
+        
+        output_dir = Path(__file__).resolve().parent.parent.parent.parent / "temp_outputs"
+        
+        try:
+            output_dir.mkdir(parents=True, exist_ok=True)
+        except Exception as e:
+            print(f"Failed to create output directory {output_dir}: {e}")
+        
+        local_filename = output_dir / f"poisson_stats_file.csv"
+        write_header = not os.path.exists(local_filename)
+        
+        # Compute the next row counter by counting existing lines (header included).
+        if os.path.exists(local_filename):
+            try:
+                with open(local_filename, "r", newline="") as rf:
+                    existing_lines = sum(1 for _ in rf)
+                # existing_lines includes the header line, so the next data row index equals existing_lines
+                row_counter = existing_lines
+            except Exception:
+                row_counter = 1
+        else:
+            row_counter = 1
+
+        with open(local_filename, "a", newline="") as csvfile:
+            writer = csv.writer(csvfile)
+            if write_header:
+                writer.writerow(
+                    [   
+                        "",
+                        "timestamp",
+                        "hours",
+                        "mu",
+                        "poisson_value",
+                        "return_value",
+                        "loss"
+                    ]
+                )
+            writer.writerow(
+                [
+                    row_counter,
+                    datetime.datetime.utcnow().isoformat(),
+                    hours,
+                    float(mu),
+                    int(poisson_value),
+                    int(return_value[0]),
+                    float((poisson_value * self.TASK_SCALING_FACTOR) - return_value[0]),
+                ]
+            )
+            
+        # -------------------------------------------------------------------------
+    
+        return return_value
+    
 
     def solve_task(self, task: Task) -> float:
         """
