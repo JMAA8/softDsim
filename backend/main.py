@@ -169,12 +169,16 @@ def set_tasks_random(u):
 
 def set_tasks_fixed(u):
     tasks = set()
+    id_counter = 1
     for _ in range(125):
-        tasks.add(Task(id=randint(0, 9999999999), difficulty=1, user_scenario=u))
+        tasks.add(Task(id=id_counter, difficulty=1, user_scenario=u))
+        id_counter += 1
     for _ in range(250):
-        tasks.add(Task(id=randint(0, 9999999999), difficulty=2, user_scenario=u))
+        tasks.add(Task(id=id_counter, difficulty=2, user_scenario=u))
+        id_counter += 1
     for _ in range(155):
-        tasks.add(Task(id=randint(0, 9999999999), difficulty=3, user_scenario=u))
+        tasks.add(Task(id=id_counter, difficulty=3, user_scenario=u))
+        id_counter += 1
     return FastTasks(tasks)
 
 
