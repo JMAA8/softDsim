@@ -6,9 +6,10 @@
     "configurations": [
         {
             "name": "Python: Django",
-            "type": "python",
+            "type": "debugpy",
             "request": "launch",
             "program": "${workspaceFolder}/backend/manage.py",
+            "console": "externalTerminal",
             "args": [
                 "runserver"
             ],
@@ -16,9 +17,10 @@
         },
         {
             "name": "Python: Main",
-            "type": "python",
+            "type": "debugpy",
             "request": "launch",
             "program": "${workspaceFolder}/backend/manage.py",
+            "console": "externalTerminal",
             "args": [
                 "runscript",
                 "main.py"

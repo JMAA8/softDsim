@@ -17,16 +17,17 @@ from io import StringIO
 import os
 from pathlib import Path
 
-DATAPATH = "~/data"
-RUNNAME = "run1"
-NRUNS = 10
-SAVE_EVERY = 10
+NRUNS = 1
+SAVE_EVERY = 1
 
 # Local output directory for generated CSVs (relative to this file)
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "temp_outputs"
 
 
 def init_scenario() -> UserScenario:
+    """
+    Initialize User Scenario, Scenario State, and Team
+    """
     us = UserScenario.objects.create()
     state = ScenarioState.objects.create(user_scenario=us)
     team = Team.objects.create(user_scenario=us)
@@ -34,26 +35,76 @@ def init_scenario() -> UserScenario:
 
 
 def init_config():
+    """
+    Initialize Scenario Configuration
+    """
     try:
-        return ScenarioConfig.objects.get(name="c1")
+        return ScenarioConfig.objects.get(name="fast_sim_config")
     except:
-        return ScenarioConfig.objects.create(name="c1")
+        return ScenarioConfig.objects.create(name="fast_sim_config")
 
 
-def init_skill_types():
+def init_skill_types(is_fixed_mode: bool = False):
+    """
+    Initialize Team Members (Skill Types) with default parameters.
+    If is_fixed_mode is True, use fixed parameters otherwise, use random parameters.
+    """
+
     try:
         s1 = SkillType.objects.get(name="s1").delete()
         s2 = SkillType.objects.get(name="s2").delete()
         s3 = SkillType.objects.get(name="s3").delete()
+        s4 = SkillType.objects.get(name="s4").delete()
     except:
         pass
-    s1 = SkillType.objects.create(name="s1", cost_per_day=200)
-    s2 = SkillType.objects.create(name="s2", cost_per_day=350)
-    s3 = SkillType.objects.create(name="s3", cost_per_day=500)
+
+    if is_fixed_mode:
+        s1 = SkillType.objects.create(
+            name="s1",
+            cost_per_day=171,
+            throughput=2,
+            error_rate=0.06,
+            development_quality=25,
+            management_quality=10,
+        )
+        s2 = SkillType.objects.create(
+            name="s2",
+            cost_per_day=250,
+            throughput=3,
+            error_rate=0.03,
+            development_quality=70,
+            management_quality=10,
+        )
+        s3 = SkillType.objects.create(
+            name="s3",
+            cost_per_day=184,
+            throughput=2,
+            error_rate=0.05,
+            development_quality=20,
+            management_quality=10,
+        )
+        s4 = SkillType.objects.create(
+            name="s4",
+            cost_per_day=216,
+            throughput=3,
+            error_rate=0.03,
+            development_quality=50,
+            management_quality=10,
+        )
+        return [s1, s2, s3, s4]
+    else:
+        s1 = SkillType.objects.create(name="s1", cost_per_day=200)
+        s2 = SkillType.objects.create(name="s2", cost_per_day=350)
+        s3 = SkillType.objects.create(name="s3", cost_per_day=500)
+
     return [s1, s2, s3]
 
 
 def init_members(skill_types):
+    """
+    Initialize Team Members associated with Skill Types.
+    """
+
     members = []
     for sk in skill_types:
         members.append(Member.objects.create(skill_type=sk, team_id=1))
@@ -68,7 +119,11 @@ def run_simulation(scenario, config, members, tasks, skill_types, rec, UP, UP_n)
     rec.add(s, config, skill_types, UP, UP_n)
 
 
-def set_config(config: ScenarioConfig):
+def set_config_random(config: ScenarioConfig):
+    """
+    Scenario Configuration with random parameters.
+    Used for generating diverse simulation data.
+    """
     config.stress_weekend_reduction = round(random() * 0.8, 2)
     config.stress_overtime_increase = round(random() * 0.25, 2)
     config.stress_error_increase = round(random() * 0.33, 2)
@@ -76,7 +131,22 @@ def set_config(config: ScenarioConfig):
     config.train_skill_increase_rate = round(random() * 0.5, 2)
 
 
-def set_skill_types(skill_types: List[SkillType]):
+def set_config_fixed(config: ScenarioConfig):
+    """
+    Scenario Configuration with fixed parameters.
+    Used for testing and debugging.
+    """
+    config.stress_weekend_reduction = -0.2
+    config.stress_overtime_increase = 0.04
+    config.stress_error_increase = 0.02
+    config.done_tasks_per_meeting = 50
+    config.train_skill_increase_rate = 0.1
+
+
+def set_skill_types_random(skill_types: List[SkillType]):
+    """
+    Skill Types with random parameters for 3 skill types.
+    """
     skill_types[0].throughput = randint(1, 5)
     skill_types[0].error_rate = round(random() * 0.23 + 0.1, 2)
     skill_types[1].throughput = randint(3, 8)
@@ -85,7 +155,7 @@ def set_skill_types(skill_types: List[SkillType]):
     skill_types[2].error_rate = round(random() * 0.25, 2)
 
 
-def set_tasks(u):
+def set_tasks_random(u):
     TOTAL = 200
     tasks = set()
     for _ in range(int(TOTAL * 0.25)):
@@ -93,6 +163,17 @@ def set_tasks(u):
     for _ in range(int(TOTAL * 0.5)):
         tasks.add(Task(id=randint(0, 9999999999), difficulty=2, user_scenario=u))
     for _ in range(int(TOTAL * 0.25)):
+        tasks.add(Task(id=randint(0, 9999999999), difficulty=3, user_scenario=u))
+    return FastTasks(tasks)
+
+
+def set_tasks_fixed(u):
+    tasks = set()
+    for _ in range(125):
+        tasks.add(Task(id=randint(0, 9999999999), difficulty=1, user_scenario=u))
+    for _ in range(250):
+        tasks.add(Task(id=randint(0, 9999999999), difficulty=2, user_scenario=u))
+    for _ in range(155):
         tasks.add(Task(id=randint(0, 9999999999), difficulty=3, user_scenario=u))
     return FastTasks(tasks)
 
@@ -117,6 +198,8 @@ def np_record(
             skill_types[1].error_rate,
             skill_types[2].throughput,
             skill_types[2].error_rate,
+            skill_types[3].throughput,
+            skill_types[3].error_rate,
             UP_n,
             workpack.days,
             workpack.bugfix,
@@ -168,6 +251,8 @@ class NpRecord:
                 "s2_err",
                 "s3_thr",
                 "s3_err",
+                "s4_thr",
+                "s4_err",
                 "UP",
                 "days",
                 "bugfix",
@@ -192,6 +277,9 @@ class NpRecord:
 
 
 def set_members(members: List[Member]):
+    """
+    Sets more parameters for members.
+    """
     for member in members:
         member.familiar_tasks = 0
         member.familiarity = 0
@@ -205,22 +293,67 @@ def set_scenario(scenario: UserScenario, state: ScenarioState):
     state.day = 0
 
 
-def main():
-    print("Started")
+def fixed_fastsimulation():
+    print("Started fixed fastsimulation")
+    is_simulation_fixed = True
     rec = NpRecord()
     scenario, state, team = init_scenario()
     config = init_config()
-    skill_types = init_skill_types()
+    skill_types = init_skill_types(is_simulation_fixed)
     members = init_members(skill_types)
 
     for x in range(1, NRUNS + 1):
-        set_config(config)
-        set_skill_types(skill_types)
+        set_config_fixed(config)
         for n, UP in enumerate(USERPARAMETERS):
 
             set_scenario(scenario, state)
             set_members(members)
-            tasks = set_tasks(scenario)
+            tasks = set_tasks_fixed(scenario)
+            run_simulation(scenario, config, members, tasks, skill_types, rec, UP, n)
+            print(f"{len(tasks.done())} \t {mean([m.efficiency for m in members])}")
+
+        if x % SAVE_EVERY == 0:
+            print(f"{x} of {NRUNS}")
+            csv_buffer = StringIO()
+            rec.df().to_csv(csv_buffer)
+
+            try:
+                OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+            except Exception as e:
+                print(f"Failed to create output directory {OUTPUT_DIR}: {e}")
+
+            # Write CSV locally to outputs/ with a unique name
+            local_filename = (
+                OUTPUT_DIR
+                / f"softdsim_ID{randint(10000000,99999999)}file{int(x / SAVE_EVERY)}.csv"
+            )
+            try:
+                with open(local_filename, "w") as f:
+                    f.write(csv_buffer.getvalue())
+                print(f"Wrote CSV to {local_filename}")
+            except Exception as e:
+                print(f"Failed to write CSV to {local_filename}: {e}")
+
+            rec.clear()
+
+
+def random_fastsimulation():
+    print("Started random fastsimulation")
+    is_simulation_fixed = False
+    rec = NpRecord()
+    scenario, state, team = init_scenario()
+    config = init_config()
+    skill_types = init_skill_types(is_simulation_fixed)
+    members = init_members(skill_types)
+
+    for x in range(1, NRUNS + 1):
+        set_config_random(config)
+        set_skill_types_random(skill_types)
+        for n, UP in enumerate(USERPARAMETERS):
+
+            set_scenario(scenario, state)
+            set_members(members)
+            tasks = set_tasks_random(scenario)
             run_simulation(scenario, config, members, tasks, skill_types, rec, UP, n)
             # print(f"{len(tasks.done())} \t {mean([m.efficiency for m in members])}")
 
@@ -236,7 +369,10 @@ def main():
                 print(f"Failed to create output directory {OUTPUT_DIR}: {e}")
 
             # Write CSV locally to outputs/ with a unique name
-            local_filename = OUTPUT_DIR / f"softdsim_ID{randint(10000000,99999999)}file{int(x / SAVE_EVERY)}.csv"
+            local_filename = (
+                OUTPUT_DIR
+                / f"softdsim_ID{randint(10000000,99999999)}file{int(x / SAVE_EVERY)}.csv"
+            )
             try:
                 with open(local_filename, "w") as f:
                     f.write(csv_buffer.getvalue())
@@ -245,5 +381,11 @@ def main():
                 print(f"Failed to write CSV to {local_filename}: {e}")
 
             rec.clear()
+
+
+def main():
+    fixed_fastsimulation()
+    # random_fastsimulation()
+
 
 main()

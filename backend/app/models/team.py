@@ -225,7 +225,8 @@ class Team(models.Model):
             return 0.0  # No members, no management skill
 
         # Return normalized management skill between 0.0 and 1.0
-        return min(1.0, max(0.0, weighted_quality_sum / total_weight))
+        return_value = min(1.0, max(0.0, weighted_quality_sum / total_weight))
+        return return_value
 
     @staticmethod
     def motivation(members) -> float:
@@ -1040,12 +1041,25 @@ class Member(models.Model):
         
         local_filename = output_dir / f"poisson_stats_file.csv"
         write_header = not os.path.exists(local_filename)
+        
+        # Compute the next row counter by counting existing lines (header included).
+        if os.path.exists(local_filename):
+            try:
+                with open(local_filename, "r", newline="") as rf:
+                    existing_lines = sum(1 for _ in rf)
+                # existing_lines includes the header line, so the next data row index equals existing_lines
+                row_counter = existing_lines
+            except Exception:
+                row_counter = 1
+        else:
+            row_counter = 1
 
         with open(local_filename, "a", newline="") as csvfile:
             writer = csv.writer(csvfile)
             if write_header:
                 writer.writerow(
-                    [
+                    [   
+                        "",
                         "timestamp",
                         "hours",
                         "mu",
@@ -1056,12 +1070,13 @@ class Member(models.Model):
                 )
             writer.writerow(
                 [
+                    row_counter,
                     datetime.datetime.utcnow().isoformat(),
                     hours,
                     float(mu),
                     int(poisson_value),
                     int(return_value[0]),
-                    float((poisson_value * self.TASK_SCALING_FACTOR) - return_value[0])
+                    float((poisson_value * self.TASK_SCALING_FACTOR) - return_value[0]),
                 ]
             )
             
