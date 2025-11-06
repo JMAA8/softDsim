@@ -71,7 +71,7 @@ def simulate(req, session: CachedScenario) -> None:
 
     normal_work_hour_day: int = 8
     workpack = req.actions
-    # logging.info(f"Workpack: {workpack}")
+    logging.info(f"Workpack: {workpack}") # DEBUG: Log the received workpack
     days = workpack.days
 
     # you can not do more meetings than hours per day
@@ -79,10 +79,6 @@ def simulate(req, session: CachedScenario) -> None:
         raise TooManyMeetingsException(
             (workpack.meetings / days), (normal_work_hour_day + workpack.overtime)
         )
-
-
-
-
 
     start = time.perf_counter()
     if req.members and req.members != []:
@@ -126,10 +122,6 @@ def simulate(req, session: CachedScenario) -> None:
 
     workpack_status = WorkpackStatus(days, workpack)
 
-
-
-
-
     # check if there are members to work
     if len(session.members) > 0:
         # for schleife für tage (kleinste simulation ist stunde, jeder tag ist 8 stunden) (falls team event muss ein tag abgezogen werden)
@@ -167,12 +159,14 @@ def simulate(req, session: CachedScenario) -> None:
             member.motivation = min((member.motivation * 1.2, 1))
 
 
-def continue_simulation(session: CachedScenario, req) -> ScenarioResponse:
-    """ATTENTION: THIS FUNCTION IS NOT READY TO USE IN PRODUCTION
-    The function currently can only be used as a dummy.
 
-    :param scenario: The UserScenario object played
-    :type scenario: UserScenario
+
+def continue_simulation(session: CachedScenario, req) -> ScenarioResponse:
+    """
+    Continues the simulation based on the request and the current scenario state.
+
+    :param session: The CachedScenario object representing the current simulation session
+    :type session: CachedScenario
 
     :param req: Object with request data
 
@@ -281,7 +275,7 @@ def continue_simulation(session: CachedScenario, req) -> ScenarioResponse:
 
 
 def complete_scenario_step(session: CachedScenario, req, scenario_response):
-    # write_history(session.scenario, req, scenario_response.type)
+    # write_history(session.scenario, req, scenario_response.type) # DEBUG: History writing
 
     if scenario_response.type == "RESULT":
         return get_result_response(session)

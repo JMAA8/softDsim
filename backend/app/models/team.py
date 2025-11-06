@@ -565,9 +565,76 @@ class Team(models.Model):
             hours: Available work hours for task work
             workpack: Configuration for the current work period
         """
-
         if hours <= 0:
             return  # No time left for task work
+
+        # ----------------- Debug Logging Setup -----------------
+        # DEBUG: Log task work actions to CSV for analysis
+
+        from pathlib import Path
+
+        # Prepare CSV output directory and file
+        output_dir = Path(__file__).resolve().parent.parent.parent.parent / "temp_outputs"
+        try:
+            output_dir.mkdir(parents=True, exist_ok=True)
+        except Exception:
+            pass  # best-effort, do not break simulation on logging failure
+
+        local_filename = output_dir / "task_work_log.csv"
+        write_header = not os.path.exists(local_filename)
+
+        # Ensure header is written only once (best-effort)
+        if write_header:
+            try:
+                with open(local_filename, "a", newline="") as csvfile:
+                    writer = csv.writer(csvfile)
+                    writer.writerow(
+                        [
+                            "timestamp",
+                            "day",
+                            "member_id",
+                            "member_repr",
+                            "skill_type",
+                            "action",
+                            "task_id",
+                            "task_difficulty",
+                            "task_bug",
+                            "task_correct_specification",
+                            "task_unit_tested",
+                            "task_integration_tested",
+                        ]
+                    )
+            except Exception:
+                print("Could not write header to task work log.")
+                pass
+            write_header = False
+
+        def _log_task_action(member, task, action):
+            """Append a single action row to the task work CSV (best-effort)."""
+            try:
+                with open(local_filename, "a", newline="") as csvfile:
+                    writer = csv.writer(csvfile)
+                    writer.writerow(
+                        [
+                            datetime.datetime.utcnow().isoformat(),
+                            getattr(session.scenario.state, "day", ""),
+                            getattr(member, "id", ""),
+                            str(member),
+                            getattr(member.skill_type, "name", "") if member.skill_type else "",
+                            action,
+                            getattr(task, "id", ""),
+                            getattr(task, "difficulty", ""),
+                            getattr(task, "bug", ""),
+                            getattr(task, "correct_specification", ""),
+                            getattr(task, "unit_tested", ""),
+                            getattr(task, "integration_tested", ""),
+                        ]
+                    )
+            except Exception:
+                print("Could not write task action to log.")
+                pass
+            
+        # ----------------- End Debug Logging Setup -----------------
 
         tasks = session.tasks
         tasks_processed = {member.id: 0 for member in session.members}
@@ -594,6 +661,9 @@ class Team(models.Model):
                     tasks_processed[member.id] += 1
                     capacity -= 1
 
+                    # DEBUG: Log the unit test action 
+                    _log_task_action(member, task, "unit_test")
+
             # Fix bugs
             if workpack.bugfix and capacity > 0:
                 tasks_to_fix = tasks.bug()
@@ -607,6 +677,9 @@ class Team(models.Model):
                     task.bug = False
                     tasks_processed[member.id] += 1
                     capacity -= 1
+
+                    # DEBUG: Log the bug fix action
+                    _log_task_action(member, task, "bug_fix")
 
             # Work on new tasks with remaining capacity
             if capacity > 0:
@@ -648,10 +721,15 @@ class Team(models.Model):
                             member.stress + stress_increase,
                         )
 
+                    # DEBUG: Log the task completion action (after properties set)
+                    _log_task_action(member, task, "done")
+
                     capacity -= 1
 
             # Update member familiarity after completing tasks
             member.calculate_familiarity(len(tasks.solved()))
+            
+            
 
 
 class SkillTypeInfo(models.Model):
@@ -1028,6 +1106,7 @@ class Member(models.Model):
         return_value = int(poisson_value * self.TASK_SCALING_FACTOR), poisson_value
         
         # ----------------------------- Debug Logging -----------------------------
+        # DEBUG: Log task work actions to CSV for analysis
         # Log to CSV for analysis of distribution statistics
         # Local output directory for generated CSVs (relative to this file)
         from pathlib import Path
