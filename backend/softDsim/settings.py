@@ -38,6 +38,8 @@ SECRET_KEY = env("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
+DEBUG_MODE = DEBUG
+DEBUG_DIRECTORY = Path(__file__).resolve().parent.parent.parent / "temp_outputs"
 
 ALLOWED_HOSTS = ["*", "10.23.22.141"]
 
