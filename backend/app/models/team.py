@@ -1147,8 +1147,10 @@ class Member(models.Model):
                             "hours",
                             "mu",
                             "poisson_value",
-                            "return_value",
-                            "loss"
+                            "fixed_return_value",
+                            "loss",
+                            "old_return_value",
+                            "exact_return_value",
                         ]
                     )
                 writer.writerow(
@@ -1160,6 +1162,8 @@ class Member(models.Model):
                         int(poisson_value),
                         int(return_value[0]),
                         float((poisson_value * self.TASK_SCALING_FACTOR) - return_value[0]),
+                        int(int((poisson_value * self.TASK_SCALING_FACTOR))),
+                        float(poisson_value * self.TASK_SCALING_FACTOR),
                     ]
                 )
     
