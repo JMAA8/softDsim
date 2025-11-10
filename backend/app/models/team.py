@@ -1,9 +1,5 @@
 from __future__ import annotations
-
 from statistics import mean
-# This prevents circular imports, but allows type hinting.
-from typing import TYPE_CHECKING
-
 import numpy as np
 from django.core.exceptions import ValidationError
 from django.core.validators import (
@@ -12,18 +8,24 @@ from django.core.validators import (
     MaxLengthValidator,
 )
 from django.db import models
-
 from app.dto.request import Workpack
 from app.dto.response import TeamStatsDTO
 from app.models.task import Task
 from app.models.user_scenario import UserScenario
 from app.src.util.util import probability
 
+from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from app.cache.scenario import CachedScenario
-import csv
-import os
-import datetime
+
+# Debug mode flag
+from softDsim.settings import DEBUG_MODE, DEBUG_DIRECTORY
+if DEBUG_MODE:
+    import csv
+    import os
+    import datetime
+    
+    
 
 
 class Team(models.Model):
@@ -565,9 +567,75 @@ class Team(models.Model):
             hours: Available work hours for task work
             workpack: Configuration for the current work period
         """
-
         if hours <= 0:
             return  # No time left for task work
+
+        if DEBUG_MODE:
+            """
+            ----------------- Debug Logging Setup -----------------
+            Log task work actions to CSV for analysis
+            """
+
+            # Prepare CSV output directory and file
+            output_dir = DEBUG_DIRECTORY
+            try:
+                output_dir.mkdir(parents=True, exist_ok=True)
+            except Exception as e:
+                print(f"Failed to create output directory {output_dir}: {e}")
+
+            local_filename = output_dir / "task_work_log.csv"
+            write_header = not os.path.exists(local_filename)
+
+            # Ensure header is written only once (best-effort)
+            if write_header:
+                try:
+                    with open(local_filename, "a", newline="") as csvfile:
+                        writer = csv.writer(csvfile)
+                        writer.writerow(
+                            [
+                                "timestamp",
+                                "day",
+                                "member_id",
+                                "member_repr",
+                                "skill_type",
+                                "action",
+                                "task_id",
+                                "task_difficulty",
+                                "task_bug",
+                                "task_correct_specification",
+                                "task_unit_tested",
+                                "task_integration_tested",
+                            ]
+                        )
+                except Exception:
+                    print("Could not write header to task work log.")
+                    pass
+                write_header = False
+
+            def _log_task_action(member, task, action):
+                """Append a single action row to the task work CSV (best-effort)."""
+                try:
+                    with open(local_filename, "a", newline="") as csvfile:
+                        writer = csv.writer(csvfile)
+                        writer.writerow(
+                            [
+                                datetime.datetime.utcnow().isoformat(),
+                                getattr(session.scenario.state, "day", ""),
+                                getattr(member, "id", ""),
+                                str(member),
+                                getattr(member.skill_type, "name", "") if member.skill_type else "",
+                                action,
+                                getattr(task, "id", ""),
+                                getattr(task, "difficulty", ""),
+                                getattr(task, "bug", ""),
+                                getattr(task, "correct_specification", ""),
+                                getattr(task, "unit_tested", ""),
+                                getattr(task, "integration_tested", ""),
+                            ]
+                        )
+                except Exception:
+                    print("Could not write task action to log.")
+                    pass
 
         tasks = session.tasks
         tasks_processed = {member.id: 0 for member in session.members}
@@ -594,6 +662,9 @@ class Team(models.Model):
                     tasks_processed[member.id] += 1
                     capacity -= 1
 
+                    if DEBUG_MODE:
+                        _log_task_action(member, task, "unit_test")
+
             # Fix bugs
             if workpack.bugfix and capacity > 0:
                 tasks_to_fix = tasks.bug()
@@ -607,6 +678,9 @@ class Team(models.Model):
                     task.bug = False
                     tasks_processed[member.id] += 1
                     capacity -= 1
+
+                    if DEBUG_MODE:
+                        _log_task_action(member, task, "bug_fix")
 
             # Work on new tasks with remaining capacity
             if capacity > 0:
@@ -648,10 +722,15 @@ class Team(models.Model):
                             member.stress + stress_increase,
                         )
 
+                    if DEBUG_MODE:
+                        _log_task_action(member, task, "done")
+
                     capacity -= 1
 
             # Update member familiarity after completing tasks
             member.calculate_familiarity(len(tasks.solved()))
+            
+            
 
 
 class SkillTypeInfo(models.Model):
@@ -1011,76 +1090,85 @@ class Member(models.Model):
 
         # Handle different randomness settings
         randomness = session.scenario.config.randomness
+        
+        return_value = (0, 0) 
 
-        if randomness == "none":
-            # Deterministic mode - no randomness
-            return int(mu * self.TASK_SCALING_FACTOR), 0
+        if randomness == "none":    # Deterministic mode - no randomness
+            calc_capacity_rounded = round(mu * self.TASK_SCALING_FACTOR)
+            return_value = int(calc_capacity_rounded), 0
+            return return_value
 
         # Generate a random value from Poisson distribution
         poisson_value = np.random.poisson(mu)
 
-        if randomness == "semi":
-            # Semi-random mode - average of random and deterministic
+        if randomness == "semi":    # Semi-random mode - average of random and deterministic
             avg_value = np.mean([poisson_value, mu])
-            return int(avg_value * self.TASK_SCALING_FACTOR), poisson_value
+            calc_capacity_rounded = round(avg_value * self.TASK_SCALING_FACTOR)
+            return_value = int(calc_capacity_rounded), poisson_value
+            return return_value
 
         # Fully random mode
-        return_value = int(poisson_value * self.TASK_SCALING_FACTOR), poisson_value
+        calc_capacity_rounded = round(poisson_value * self.TASK_SCALING_FACTOR)
+        return_value = int(calc_capacity_rounded), poisson_value
         
-        # ----------------------------- Debug Logging -----------------------------
-        # Log to CSV for analysis of distribution statistics
-        # Local output directory for generated CSVs (relative to this file)
-        from pathlib import Path
-        
-        output_dir = Path(__file__).resolve().parent.parent.parent.parent / "temp_outputs"
-        
-        try:
-            output_dir.mkdir(parents=True, exist_ok=True)
-        except Exception as e:
-            print(f"Failed to create output directory {output_dir}: {e}")
-        
-        local_filename = output_dir / f"poisson_stats_file.csv"
-        write_header = not os.path.exists(local_filename)
-        
-        # Compute the next row counter by counting existing lines (header included).
-        if os.path.exists(local_filename):
+        if DEBUG_MODE:
+            """
+            ----------------------------- Debug Logging -----------------------------
+            Log to CSV for analysis of capacity distribution statistics
+            """
+            
+            output_dir = DEBUG_DIRECTORY
+            
             try:
-                with open(local_filename, "r", newline="") as rf:
-                    existing_lines = sum(1 for _ in rf)
-                # existing_lines includes the header line, so the next data row index equals existing_lines
-                row_counter = existing_lines
-            except Exception:
+                output_dir.mkdir(parents=True, exist_ok=True)
+            except Exception as e:
+                print(f"Failed to create output directory {output_dir}: {e}")
+            
+            local_filename = output_dir / f"capacity_calc_stats.csv"
+            write_header = not os.path.exists(local_filename)
+            
+            # Compute the next row counter by counting existing lines (header included).
+            # Could be a bottle neck, maybe rewrite that in future with a better method.
+            if os.path.exists(local_filename):
+                try:
+                    with open(local_filename, "r", newline="") as rf:
+                        existing_lines = sum(1 for _ in rf)
+                    # existing_lines includes the header line, so the next data row index equals existing_lines
+                    row_counter = existing_lines
+                except Exception:
+                    row_counter = 1
+            else:
                 row_counter = 1
-        else:
-            row_counter = 1
 
-        with open(local_filename, "a", newline="") as csvfile:
-            writer = csv.writer(csvfile)
-            if write_header:
+            with open(local_filename, "a", newline="") as csvfile:
+                writer = csv.writer(csvfile)
+                if write_header:
+                    writer.writerow(
+                        [   
+                            "",
+                            "timestamp",
+                            "hours",
+                            "mu",
+                            "poisson_value",
+                            "fixed_return_value",
+                            "loss",
+                            "old_return_value",
+                            "exact_return_value",
+                        ]
+                    )
                 writer.writerow(
-                    [   
-                        "",
-                        "timestamp",
-                        "hours",
-                        "mu",
-                        "poisson_value",
-                        "return_value",
-                        "loss"
+                    [
+                        row_counter,
+                        datetime.datetime.utcnow().isoformat(),
+                        hours,
+                        float(mu),
+                        int(poisson_value),
+                        int(return_value[0]),
+                        float((poisson_value * self.TASK_SCALING_FACTOR) - return_value[0]),
+                        int(poisson_value * self.TASK_SCALING_FACTOR),
+                        float(poisson_value * self.TASK_SCALING_FACTOR),
                     ]
                 )
-            writer.writerow(
-                [
-                    row_counter,
-                    datetime.datetime.utcnow().isoformat(),
-                    hours,
-                    float(mu),
-                    int(poisson_value),
-                    int(return_value[0]),
-                    float((poisson_value * self.TASK_SCALING_FACTOR) - return_value[0]),
-                ]
-            )
-            
-        # -------------------------------------------------------------------------
     
         return return_value
     

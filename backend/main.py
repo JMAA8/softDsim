@@ -1,7 +1,6 @@
 from random import randint, random
 from statistics import mean
 from typing import List
-
 import numpy as np
 from pandas import DataFrame
 from app.models.scenario import ScenarioConfig
@@ -12,16 +11,13 @@ from app.src.simulation import simulate
 from app.dto.request import SimulationRequest, Workpack
 from simulation_framework.wrappers import FastSecenario, FastTasks
 from userparameter.set1 import USERPARAMETERS
-
 from io import StringIO
-import os
-from pathlib import Path
+from softDsim.settings import DEBUG_DIRECTORY
 
-NRUNS = 1
-SAVE_EVERY = 1
-
-# Local output directory for generated CSVs (relative to this file)
-OUTPUT_DIR = Path(__file__).resolve().parent.parent / "temp_outputs"
+# Configuration for simulation runs
+RUNS_OF_SIM = 1
+CREATE_EVERY_RUN_CSV = 1
+OUTPUT_DIR = DEBUG_DIRECTORY
 
 
 def init_scenario() -> UserScenario:
@@ -96,8 +92,9 @@ def init_skill_types(is_fixed_mode: bool = False):
         s1 = SkillType.objects.create(name="s1", cost_per_day=200)
         s2 = SkillType.objects.create(name="s2", cost_per_day=350)
         s3 = SkillType.objects.create(name="s3", cost_per_day=500)
+        s4 = SkillType.objects.create(name="s4", cost_per_day=400)
 
-    return [s1, s2, s3]
+    return [s1, s2, s3, s4]
 
 
 def init_members(skill_types):
@@ -112,11 +109,37 @@ def init_members(skill_types):
 
 
 def run_simulation(scenario, config, members, tasks, skill_types, rec, UP, UP_n):
+    """
+    Run a single simulation with given parameters.
+    """
     scenario.config = config
     s = FastSecenario(scenario, members, tasks, 1, 1)
     r = SimulationRequest(scenario_id=0, type="SIMULATION", actions=UP)
     simulate(r, s)
     rec.add(s, config, skill_types, UP, UP_n)
+
+
+def run_continuous_simulation(
+    scenario, config, members, tasks, skill_types, rec, UP, UP_n, counter: int
+):
+    """
+    Run a continuous simulation with given parameters.
+
+    :return: Updated scenario after simulation.
+    """
+    if counter == 0:
+        # First run of continuous simulation
+        scenario.config = config
+        s = FastSecenario(scenario, members, tasks, 1, 1)
+        r = SimulationRequest(scenario_id=0, type="SIMULATION", actions=UP)
+        simulate(r, s)
+        rec.add(s, config, skill_types, UP, UP_n)
+        return s
+    else:
+        r = SimulationRequest(scenario_id=0, type="SIMULATION", actions=UP)
+        simulate(r, scenario)
+        rec.add(scenario, config, skill_types, UP, UP_n)
+        return scenario
 
 
 def set_config_random(config: ScenarioConfig):
@@ -153,9 +176,15 @@ def set_skill_types_random(skill_types: List[SkillType]):
     skill_types[1].error_rate = round(random() * 0.3 + 0.03, 2)
     skill_types[2].throughput = randint(5, 10)
     skill_types[2].error_rate = round(random() * 0.25, 2)
+    skill_types[3].throughput = randint(2, 6)
+    skill_types[3].error_rate = round(random() * 0.2 + 0.05, 2)
 
 
 def set_tasks_random(u):
+    """
+    Tasks with random parameters for generating diverse simulation data.
+    """
+
     TOTAL = 200
     tasks = set()
     for _ in range(int(TOTAL * 0.25)):
@@ -167,18 +196,23 @@ def set_tasks_random(u):
     return FastTasks(tasks)
 
 
-def set_tasks_fixed(u):
+def set_tasks_fixed(u_scenario):
+    """
+    Tasks with fixed parameters for generating consistent simulation data.
+    """
     tasks = set()
-    id_counter = 1
     for _ in range(125):
-        tasks.add(Task(id=id_counter, difficulty=1, user_scenario=u))
-        id_counter += 1
+        tasks.add(
+            Task(id=randint(0, 9999999999), difficulty=1, user_scenario=u_scenario)
+        )
     for _ in range(250):
-        tasks.add(Task(id=id_counter, difficulty=2, user_scenario=u))
-        id_counter += 1
+        tasks.add(
+            Task(id=randint(0, 9999999999), difficulty=2, user_scenario=u_scenario)
+        )
     for _ in range(155):
-        tasks.add(Task(id=id_counter, difficulty=3, user_scenario=u))
-        id_counter += 1
+        tasks.add(
+            Task(id=randint(0, 9999999999), difficulty=3, user_scenario=u_scenario)
+        )
     return FastTasks(tasks)
 
 
@@ -189,6 +223,9 @@ def np_record(
     workpack: Workpack,
     UP_n,
 ) -> np.array:
+    """
+    Create a numpy array record of the simulation state and parameters.
+    """
     return np.array(
         [
             config.stress_weekend_reduction,
@@ -228,6 +265,9 @@ def np_record(
 
 
 class NpRecord:
+    """
+    Numpy based record for storing simulation results.
+    """
     def __init__(self):
         self.data = None
 
@@ -293,11 +333,81 @@ def set_members(members: List[Member]):
 
 
 def set_scenario(scenario: UserScenario, state: ScenarioState):
+    """
+    Sets parameters for scenario and state.
+    """
+    
     state.cost = 0
     state.day = 0
 
 
+def fixed_fastsimulation_with_continuous_simulation():
+    """
+    Fixed fast simulation for generating consistent simulation data.
+    It uses fixed parameters for scenario configuration, skill types, and tasks.
+    It continues the simulation with each workpack instead of resetting the scenario.
+    """
+    print("Started fixed fastsimulation with continuous simulation")
+    is_simulation_fixed = True
+    is_first_run = True
+    rec = NpRecord()
+    scenario, state, team = init_scenario()
+    config = init_config()
+    skill_types = init_skill_types(is_simulation_fixed)
+    members = init_members(skill_types)
+    counter = 0
+
+    for x in range(1, RUNS_OF_SIM + 1):
+        set_config_fixed(config)
+        for n, UP in enumerate(USERPARAMETERS):
+
+            if is_first_run:
+                set_scenario(scenario, state)
+                set_members(members)
+                tasks = set_tasks_fixed(scenario)
+                scenario = run_continuous_simulation(
+                    scenario, config, members, tasks, skill_types, rec, UP, n, counter
+                )
+                is_first_run = False
+                counter += 1
+            else:
+                scenario = run_continuous_simulation(
+                    scenario, config, members, tasks, skill_types, rec, UP, n, counter
+                )
+
+            print(f"{len(tasks.done())} \t {mean([m.efficiency for m in members])}")
+
+        if x % CREATE_EVERY_RUN_CSV == 0:
+            print(f"{x} of {RUNS_OF_SIM}")
+            csv_buffer = StringIO()
+            rec.df().to_csv(csv_buffer)
+
+            try:
+                OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+            except Exception as e:
+                print(f"Failed to create output directory {OUTPUT_DIR}: {e}")
+
+            local_filename = (
+                OUTPUT_DIR
+                / f"softdsim_ID{randint(10000000,99999999)}file{int(x / CREATE_EVERY_RUN_CSV)}.csv"
+            )
+            
+            try:
+                with open(local_filename, "w") as f:
+                    f.write(csv_buffer.getvalue())
+                print(f"Wrote CSV to {local_filename}")
+            except Exception as e:
+                print(f"Failed to write CSV to {local_filename}: {e}")
+
+            rec.clear()
+
+
 def fixed_fastsimulation():
+    """
+    Fixed fast simulation for generating consistent simulation data.
+    It uses fixed parameters for scenario configuration, skill types, and tasks.
+    It executes independent simulations for each workpack.
+    """
     print("Started fixed fastsimulation")
     is_simulation_fixed = True
     rec = NpRecord()
@@ -306,7 +416,7 @@ def fixed_fastsimulation():
     skill_types = init_skill_types(is_simulation_fixed)
     members = init_members(skill_types)
 
-    for x in range(1, NRUNS + 1):
+    for x in range(1, RUNS_OF_SIM + 1):
         set_config_fixed(config)
         for n, UP in enumerate(USERPARAMETERS):
 
@@ -316,8 +426,8 @@ def fixed_fastsimulation():
             run_simulation(scenario, config, members, tasks, skill_types, rec, UP, n)
             print(f"{len(tasks.done())} \t {mean([m.efficiency for m in members])}")
 
-        if x % SAVE_EVERY == 0:
-            print(f"{x} of {NRUNS}")
+        if x % CREATE_EVERY_RUN_CSV == 0:
+            print(f"{x} of {RUNS_OF_SIM}")
             csv_buffer = StringIO()
             rec.df().to_csv(csv_buffer)
 
@@ -326,11 +436,11 @@ def fixed_fastsimulation():
             except Exception as e:
                 print(f"Failed to create output directory {OUTPUT_DIR}: {e}")
 
-            # Write CSV locally to outputs/ with a unique name
             local_filename = (
                 OUTPUT_DIR
-                / f"softdsim_ID{randint(10000000,99999999)}file{int(x / SAVE_EVERY)}.csv"
+                / f"softdsim_ID{randint(10000000,99999999)}file{int(x / CREATE_EVERY_RUN_CSV)}.csv"
             )
+            
             try:
                 with open(local_filename, "w") as f:
                     f.write(csv_buffer.getvalue())
@@ -342,6 +452,11 @@ def fixed_fastsimulation():
 
 
 def random_fastsimulation():
+    """
+    Random fast simulation for generating diverse simulation data.
+    It uses random parameters for scenario configuration, skill types, and tasks.
+    It executes independent simulations for each workpack.
+    """
     print("Started random fastsimulation")
     is_simulation_fixed = False
     rec = NpRecord()
@@ -350,7 +465,7 @@ def random_fastsimulation():
     skill_types = init_skill_types(is_simulation_fixed)
     members = init_members(skill_types)
 
-    for x in range(1, NRUNS + 1):
+    for x in range(1, RUNS_OF_SIM + 1):
         set_config_random(config)
         set_skill_types_random(skill_types)
         for n, UP in enumerate(USERPARAMETERS):
@@ -359,24 +474,23 @@ def random_fastsimulation():
             set_members(members)
             tasks = set_tasks_random(scenario)
             run_simulation(scenario, config, members, tasks, skill_types, rec, UP, n)
-            # print(f"{len(tasks.done())} \t {mean([m.efficiency for m in members])}")
+            print(f"{len(tasks.done())} \t {mean([m.efficiency for m in members])}")
 
-        if x % SAVE_EVERY == 0:
-            print(f"{x} of {NRUNS}")
+        if x % CREATE_EVERY_RUN_CSV == 0:
+            print(f"{x} of {RUNS_OF_SIM}")
             csv_buffer = StringIO()
             rec.df().to_csv(csv_buffer)
 
-            # Ensure output directory exists
             try:
                 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
             except Exception as e:
                 print(f"Failed to create output directory {OUTPUT_DIR}: {e}")
 
-            # Write CSV locally to outputs/ with a unique name
             local_filename = (
                 OUTPUT_DIR
-                / f"softdsim_ID{randint(10000000,99999999)}file{int(x / SAVE_EVERY)}.csv"
+                / f"softdsim_ID{randint(10000000,99999999)}file{int(x / CREATE_EVERY_RUN_CSV)}.csv"
             )
+            
             try:
                 with open(local_filename, "w") as f:
                     f.write(csv_buffer.getvalue())
@@ -388,8 +502,16 @@ def random_fastsimulation():
 
 
 def main():
-    fixed_fastsimulation()
+    """
+    Main function to run different fast simulations.
+    1. Fixed fast simulation
+    2. Random fast simulation
+    3. Fixed fast simulation with continuous simulation
+    """
+    
+    # fixed_fastsimulation()
     # random_fastsimulation()
+    fixed_fastsimulation_with_continuous_simulation()
 
 
 main()
