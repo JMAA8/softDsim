@@ -1,7 +1,6 @@
 from random import randint, random
 from statistics import mean
 from typing import List
-
 import numpy as np
 from pandas import DataFrame
 from app.models.scenario import ScenarioConfig
@@ -12,16 +11,13 @@ from app.src.simulation import simulate
 from app.dto.request import SimulationRequest, Workpack
 from simulation_framework.wrappers import FastSecenario, FastTasks
 from userparameter.set1 import USERPARAMETERS
-
 from io import StringIO
-import os
-from pathlib import Path
+from softDsim.settings import DEBUG_DIRECTORY
 
-NRUNS = 1
-SAVE_EVERY = 1
-
-# Local output directory for generated CSVs (relative to this file)
-OUTPUT_DIR = Path(__file__).resolve().parent.parent / "temp_outputs"
+# Configuration for simulation runs
+RUNS_OF_SIM = 1
+CREATE_EVERY_RUN_CSV = 1
+OUTPUT_DIR = DEBUG_DIRECTORY
 
 
 def init_scenario() -> UserScenario:
@@ -361,7 +357,7 @@ def fixed_fastsimulation_with_continuous_simulation():
     members = init_members(skill_types)
     counter = 0
 
-    for x in range(1, NRUNS + 1):
+    for x in range(1, RUNS_OF_SIM + 1):
         set_config_fixed(config)
         for n, UP in enumerate(USERPARAMETERS):
 
@@ -381,8 +377,8 @@ def fixed_fastsimulation_with_continuous_simulation():
 
             print(f"{len(tasks.done())} \t {mean([m.efficiency for m in members])}")
 
-        if x % SAVE_EVERY == 0:
-            print(f"{x} of {NRUNS}")
+        if x % CREATE_EVERY_RUN_CSV == 0:
+            print(f"{x} of {RUNS_OF_SIM}")
             csv_buffer = StringIO()
             rec.df().to_csv(csv_buffer)
 
@@ -391,11 +387,11 @@ def fixed_fastsimulation_with_continuous_simulation():
             except Exception as e:
                 print(f"Failed to create output directory {OUTPUT_DIR}: {e}")
 
-            # Write CSV locally to outputs/ with a unique name
             local_filename = (
                 OUTPUT_DIR
-                / f"softdsim_ID{randint(10000000,99999999)}file{int(x / SAVE_EVERY)}.csv"
+                / f"softdsim_ID{randint(10000000,99999999)}file{int(x / CREATE_EVERY_RUN_CSV)}.csv"
             )
+            
             try:
                 with open(local_filename, "w") as f:
                     f.write(csv_buffer.getvalue())
@@ -420,7 +416,7 @@ def fixed_fastsimulation():
     skill_types = init_skill_types(is_simulation_fixed)
     members = init_members(skill_types)
 
-    for x in range(1, NRUNS + 1):
+    for x in range(1, RUNS_OF_SIM + 1):
         set_config_fixed(config)
         for n, UP in enumerate(USERPARAMETERS):
 
@@ -430,8 +426,8 @@ def fixed_fastsimulation():
             run_simulation(scenario, config, members, tasks, skill_types, rec, UP, n)
             print(f"{len(tasks.done())} \t {mean([m.efficiency for m in members])}")
 
-        if x % SAVE_EVERY == 0:
-            print(f"{x} of {NRUNS}")
+        if x % CREATE_EVERY_RUN_CSV == 0:
+            print(f"{x} of {RUNS_OF_SIM}")
             csv_buffer = StringIO()
             rec.df().to_csv(csv_buffer)
 
@@ -440,11 +436,11 @@ def fixed_fastsimulation():
             except Exception as e:
                 print(f"Failed to create output directory {OUTPUT_DIR}: {e}")
 
-            # Write CSV locally to outputs/ with a unique name
             local_filename = (
                 OUTPUT_DIR
-                / f"softdsim_ID{randint(10000000,99999999)}file{int(x / SAVE_EVERY)}.csv"
+                / f"softdsim_ID{randint(10000000,99999999)}file{int(x / CREATE_EVERY_RUN_CSV)}.csv"
             )
+            
             try:
                 with open(local_filename, "w") as f:
                     f.write(csv_buffer.getvalue())
@@ -469,7 +465,7 @@ def random_fastsimulation():
     skill_types = init_skill_types(is_simulation_fixed)
     members = init_members(skill_types)
 
-    for x in range(1, NRUNS + 1):
+    for x in range(1, RUNS_OF_SIM + 1):
         set_config_random(config)
         set_skill_types_random(skill_types)
         for n, UP in enumerate(USERPARAMETERS):
@@ -480,22 +476,21 @@ def random_fastsimulation():
             run_simulation(scenario, config, members, tasks, skill_types, rec, UP, n)
             print(f"{len(tasks.done())} \t {mean([m.efficiency for m in members])}")
 
-        if x % SAVE_EVERY == 0:
-            print(f"{x} of {NRUNS}")
+        if x % CREATE_EVERY_RUN_CSV == 0:
+            print(f"{x} of {RUNS_OF_SIM}")
             csv_buffer = StringIO()
             rec.df().to_csv(csv_buffer)
 
-            # Ensure output directory exists
             try:
                 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
             except Exception as e:
                 print(f"Failed to create output directory {OUTPUT_DIR}: {e}")
 
-            # Write CSV locally to outputs/ with a unique name
             local_filename = (
                 OUTPUT_DIR
-                / f"softdsim_ID{randint(10000000,99999999)}file{int(x / SAVE_EVERY)}.csv"
+                / f"softdsim_ID{randint(10000000,99999999)}file{int(x / CREATE_EVERY_RUN_CSV)}.csv"
             )
+            
             try:
                 with open(local_filename, "w") as f:
                     f.write(csv_buffer.getvalue())
@@ -507,6 +502,13 @@ def random_fastsimulation():
 
 
 def main():
+    """
+    Main function to run different fast simulations.
+    1. Fixed fast simulation
+    2. Random fast simulation
+    3. Fixed fast simulation with continuous simulation
+    """
+    
     # fixed_fastsimulation()
     # random_fastsimulation()
     fixed_fastsimulation_with_continuous_simulation()

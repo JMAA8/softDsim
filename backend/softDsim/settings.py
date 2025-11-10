@@ -20,14 +20,8 @@ from django.apps import AppConfig
 
 configuration = get_config()
 
-
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-
-
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/3.2/howto/deployment/checklist/
-
 
 # Take environment variables from .env file
 env = environ.Env()
@@ -37,12 +31,14 @@ environ.Env.read_env(os.path.join(BASE_DIR, ".env"))
 SECRET_KEY = env("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
+# DEBUG Vars for easy access
+# Use DEBUG_MODE to toggle debug settings in other files
+# Use DEBUG_DIRECTORY to set the directory for debug outputs, like CSVs
 DEBUG = True
 DEBUG_MODE = DEBUG
 DEBUG_DIRECTORY = Path(__file__).resolve().parent.parent.parent / "temp_outputs"
 
 ALLOWED_HOSTS = ["*", "10.23.22.141"]
-
 
 # Application definition
 INSTALLED_APPS = [
@@ -59,7 +55,6 @@ INSTALLED_APPS = [
     "custom_user",
     "history",
 ]
-
 
 # explanation of each middleware
 # https://www.gustavwengel.dk/django-middleware-walkthrough/
@@ -91,11 +86,9 @@ TEMPLATES = [
     },
 ]
 
-
 AUTH_USER_MODEL = "custom_user.User"
 
 WSGI_APPLICATION = "softDsim.wsgi.application"
-
 
 # Database
 # https://docs.djangoproject.com/en/3.2/ref/settings/#databases
@@ -111,7 +104,6 @@ DATABASES = {
     }
 }
 
-
 # Password validation
 # https://docs.djangoproject.com/en/3.2/ref/settings/#auth-password-validators
 
@@ -119,35 +111,33 @@ AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
     },
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", },
-    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator", },
-    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator", },
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
+    },
 ]
-
 
 # Internationalization
 # https://docs.djangoproject.com/en/3.2/topics/i18n/
-
 LANGUAGE_CODE = "en-us"
-
 TIME_ZONE = "UTC"
-
 USE_I18N = True
-
 USE_L10N = True
-
 USE_TZ = True
 
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/3.2/howto/static-files/
-
 STATIC_URL = "/static/"
 STATIC_ROOT = os.path.join(BASE_DIR, "static")
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/3.2/ref/settings/#default-auto-field
-
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # STATICFILES_DIRS = [BASE_DIR / "static"]
@@ -174,15 +164,22 @@ LOGGING = {
             "datefmt": "%d.%m %H:%M:%S",
         },
     },
-    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "stdlog"}, },
-    "root": {"handlers": ["console"], "level": configuration.logging_level, },
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "formatter": "stdlog"},
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": configuration.logging_level,
+    },
 }
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "app.api.security.authentication.CsrfExemptSessionAuthentication"
     ],
-    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated",],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
 }
 logging.config.dictConfig(LOGGING)
 
@@ -194,14 +191,10 @@ logging.config.dictConfig(LOGGING)
 #     ]
 
 CORS_ORIGIN_ALLOW_ALL = True
-
 CORS_ALLOW_CREDENTIALS = True
-
 
 if configuration.server:
     CSRF_COOKIE_SECURE = True
     SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SAMESITE = 'None'
-    SESSION_COOKIE_SAMESITE = 'None'
-
-# Needed for post requests
+    CSRF_COOKIE_SAMESITE = "None"
+    SESSION_COOKIE_SAMESITE = "None"
