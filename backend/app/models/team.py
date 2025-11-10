@@ -1128,6 +1128,7 @@ class Member(models.Model):
             write_header = not os.path.exists(local_filename)
             
             # Compute the next row counter by counting existing lines (header included).
+            # Could be a bottle neck, maybe rewrite that in future with a better method.
             if os.path.exists(local_filename):
                 try:
                     with open(local_filename, "r", newline="") as rf:
