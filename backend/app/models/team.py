@@ -1164,7 +1164,7 @@ class Member(models.Model):
                         int(poisson_value),
                         int(return_value[0]),
                         float((poisson_value * self.TASK_SCALING_FACTOR) - return_value[0]),
-                        int(int((poisson_value * self.TASK_SCALING_FACTOR))),
+                        int(poisson_value * self.TASK_SCALING_FACTOR),
                         float(poisson_value * self.TASK_SCALING_FACTOR),
                     ]
                 )
