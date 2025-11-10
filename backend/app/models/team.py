@@ -1093,9 +1093,7 @@ class Member(models.Model):
         
         return_value = (0, 0) 
 
-        if randomness == "none":
-            # Deterministic mode - no randomness
-            # return int(mu * self.TASK_SCALING_FACTOR), 0 # TODO: Original line
+        if randomness == "none":    # Deterministic mode - no randomness
             calc_capacity_rounded = round(mu * self.TASK_SCALING_FACTOR)
             return_value = int(calc_capacity_rounded), 0
             return return_value
@@ -1103,24 +1101,20 @@ class Member(models.Model):
         # Generate a random value from Poisson distribution
         poisson_value = np.random.poisson(mu)
 
-        if randomness == "semi":
-            # Semi-random mode - average of random and deterministic
+        if randomness == "semi":    # Semi-random mode - average of random and deterministic
             avg_value = np.mean([poisson_value, mu])
-            # return int(avg_value * self.TASK_SCALING_FACTOR), poisson_value # TODO: Original line
             calc_capacity_rounded = round(avg_value * self.TASK_SCALING_FACTOR)
             return_value = int(calc_capacity_rounded), poisson_value
             return return_value
 
         # Fully random mode
-        # return_value = int(poisson_value * self.TASK_SCALING_FACTOR), poisson_value # TODO: Original line
-        calc_capacity_rounded = round(poisson_value * self.TASK_SCALING_FACTOR) # Modified line to round before converting to int
+        calc_capacity_rounded = round(poisson_value * self.TASK_SCALING_FACTOR)
         return_value = int(calc_capacity_rounded), poisson_value
         
         if DEBUG_MODE:
             """
             ----------------------------- Debug Logging -----------------------------
-            Log to CSV for analysis of distribution statistics
-            Local output directory for generated CSVs (relative to this file)
+            Log to CSV for analysis of capacity distribution statistics
             """
             
             output_dir = DEBUG_DIRECTORY
@@ -1130,7 +1124,7 @@ class Member(models.Model):
             except Exception as e:
                 print(f"Failed to create output directory {output_dir}: {e}")
             
-            local_filename = output_dir / f"poisson_stats_file.csv"
+            local_filename = output_dir / f"capacity_calc_stats.csv"
             write_header = not os.path.exists(local_filename)
             
             # Compute the next row counter by counting existing lines (header included).
