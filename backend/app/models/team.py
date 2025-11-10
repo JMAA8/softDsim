@@ -1090,10 +1090,15 @@ class Member(models.Model):
 
         # Handle different randomness settings
         randomness = session.scenario.config.randomness
+        
+        return_value = (0, 0) 
 
         if randomness == "none":
             # Deterministic mode - no randomness
-            return int(mu * self.TASK_SCALING_FACTOR), 0
+            # return int(mu * self.TASK_SCALING_FACTOR), 0 # TODO: Original line
+            calc_capacity_rounded = round(mu * self.TASK_SCALING_FACTOR)
+            return_value = int(calc_capacity_rounded), 0
+            return return_value
 
         # Generate a random value from Poisson distribution
         poisson_value = np.random.poisson(mu)
@@ -1101,7 +1106,10 @@ class Member(models.Model):
         if randomness == "semi":
             # Semi-random mode - average of random and deterministic
             avg_value = np.mean([poisson_value, mu])
-            return int(avg_value * self.TASK_SCALING_FACTOR), poisson_value
+            # return int(avg_value * self.TASK_SCALING_FACTOR), poisson_value # TODO: Original line
+            calc_capacity_rounded = round(avg_value * self.TASK_SCALING_FACTOR)
+            return_value = int(calc_capacity_rounded), poisson_value
+            return return_value
 
         # Fully random mode
         # return_value = int(poisson_value * self.TASK_SCALING_FACTOR), poisson_value # TODO: Original line
