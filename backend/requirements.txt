@@ -31,3 +31,5 @@ wrapt
 djangorestframework
 mysqlclient
 colorlog
+xlsxwriter
+openpyxl

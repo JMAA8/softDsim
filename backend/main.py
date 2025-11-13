@@ -10,9 +10,12 @@ from app.models.user_scenario import ScenarioState, UserScenario
 from app.src.simulation import simulate
 from app.dto.request import SimulationRequest, Workpack
 from simulation_framework.wrappers import FastSecenario, FastTasks
-from userparameter.set1 import USERPARAMETERS
+from backend.userparameter.wp_original import USERPARAMETERS
 from io import StringIO
 from softDsim.settings import DEBUG_DIRECTORY
+import pandas as pd
+import os
+from pathlib import Path
 
 # Configuration for simulation runs
 RUNS_OF_SIM = 1
@@ -260,6 +263,8 @@ def np_record(
             mean([m.motivation for m in s.members]),
             len(s.tasks.accepted()),
             len(s.tasks.rejected()),
+            s.tasks.len_tasks(),
+            s.tasks.len_tasks_worked_on(),
         ]
     )
 
@@ -316,6 +321,8 @@ class NpRecord:
                 "Mot",
                 "Acc",
                 "Rej",
+                "total_tasks",
+                "worked_on_tasks",
             ],
         )
 
@@ -375,7 +382,7 @@ def fixed_fastsimulation_with_continuous_simulation():
                     scenario, config, members, tasks, skill_types, rec, UP, n, counter
                 )
 
-            print(f"{len(tasks.done())} \t {mean([m.efficiency for m in members])}")
+            # print(f"{len(tasks.done())} \t {mean([m.efficiency for m in members])}")
 
         if x % CREATE_EVERY_RUN_CSV == 0:
             print(f"{x} of {RUNS_OF_SIM}")
@@ -500,6 +507,42 @@ def random_fastsimulation():
 
             rec.clear()
 
+def csvs_to_excel_sheet():
+    """
+    Combine all CSV files in the output directory into a single Excel sheet.
+    All CSV Files are imported side by side with one blank column between them.
+    """
+    output_dir = Path(OUTPUT_DIR)
+    if not output_dir.exists():
+        print(f"No output directory found at {output_dir}, skipping Excel merge.")
+        return
+    csv_paths = sorted(output_dir.glob("*.csv"))
+    if not csv_paths:
+        print(f"No CSV files found in {output_dir}, skipping Excel merge.")
+        return
+    excel_filename = output_dir / "combined_simulation_data.xlsx"
+    
+    engines_to_try = ["xlsxwriter", "openpyxl"]
+    for engine in engines_to_try:
+        try:
+            with pd.ExcelWriter(excel_filename, engine=engine) as writer:
+                sheet_name = "SimulationData"
+                startcol = 0
+                for csv_path in csv_paths:
+                    try:
+                        df = pd.read_csv(csv_path)
+                    except Exception as e:
+                        print(f"Failed to read {csv_path}: {e}")
+                        continue
+                    # write each CSV into the same sheet at increasing startcol (side by side)
+                    df.to_excel(writer, sheet_name=sheet_name, startrow=0, startcol=startcol, index=False)
+                    startcol += df.shape[1] + 1
+            print(f"Combined Excel file created at {excel_filename}")
+            return
+        except Exception as e:
+            print(f"Failed to write Excel with engine '{engine}': {e}")
+
+
 
 def main():
     """
@@ -512,6 +555,7 @@ def main():
     # fixed_fastsimulation()
     # random_fastsimulation()
     fixed_fastsimulation_with_continuous_simulation()
+    csvs_to_excel_sheet()
 
 
 main()
