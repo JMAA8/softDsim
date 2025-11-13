@@ -9,7 +9,7 @@ from app.models.team import Member, SkillType, Team
 from app.models.user_scenario import ScenarioState, UserScenario
 from app.src.simulation import simulate
 from app.dto.request import SimulationRequest, Workpack
-from simulation_framework.wrappers import FastSecenario, FastTasks
+from fast_simulation_framework.wrappers import FastSecenario, FastTasks
 from userparameter.wp_only_do_tasks import USERPARAMETERS
 from io import StringIO
 from softDsim.settings import DEBUG_DIRECTORY
