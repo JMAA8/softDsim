@@ -10,11 +10,13 @@ from app.models.user_scenario import ScenarioState, UserScenario
 from app.src.simulation import simulate
 from app.dto.request import SimulationRequest, Workpack
 from fast_simulation_framework.wrappers import FastSecenario, FastTasks
-from userparameter.wp_only_do_tasks import USERPARAMETERS
 from io import StringIO
 from softDsim.settings import DEBUG_DIRECTORY
 import pandas as pd
 from pathlib import Path
+
+# User parameters (Workpacks) for simulations
+from fast_simulation_framework.workpacks.wp_only_do_tasks import USERPARAMETERS
 
 # Configuration for simulation runs
 RUNS_OF_SIM = 1
