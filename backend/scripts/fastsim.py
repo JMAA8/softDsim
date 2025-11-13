@@ -10,11 +10,10 @@ from app.models.user_scenario import ScenarioState, UserScenario
 from app.src.simulation import simulate
 from app.dto.request import SimulationRequest, Workpack
 from simulation_framework.wrappers import FastSecenario, FastTasks
-from backend.userparameter.wp_original import USERPARAMETERS
+from userparameter.wp_only_do_tasks import USERPARAMETERS
 from io import StringIO
 from softDsim.settings import DEBUG_DIRECTORY
 import pandas as pd
-import os
 from pathlib import Path
 
 # Configuration for simulation runs
@@ -273,6 +272,7 @@ class NpRecord:
     """
     Numpy based record for storing simulation results.
     """
+
     def __init__(self):
         self.data = None
 
@@ -343,7 +343,7 @@ def set_scenario(scenario: UserScenario, state: ScenarioState):
     """
     Sets parameters for scenario and state.
     """
-    
+
     state.cost = 0
     state.day = 0
 
@@ -398,7 +398,7 @@ def fixed_fastsimulation_with_continuous_simulation():
                 OUTPUT_DIR
                 / f"softdsim_ID{randint(10000000,99999999)}file{int(x / CREATE_EVERY_RUN_CSV)}.csv"
             )
-            
+
             try:
                 with open(local_filename, "w") as f:
                     f.write(csv_buffer.getvalue())
@@ -447,7 +447,7 @@ def fixed_fastsimulation():
                 OUTPUT_DIR
                 / f"softdsim_ID{randint(10000000,99999999)}file{int(x / CREATE_EVERY_RUN_CSV)}.csv"
             )
-            
+
             try:
                 with open(local_filename, "w") as f:
                     f.write(csv_buffer.getvalue())
@@ -497,7 +497,7 @@ def random_fastsimulation():
                 OUTPUT_DIR
                 / f"softdsim_ID{randint(10000000,99999999)}file{int(x / CREATE_EVERY_RUN_CSV)}.csv"
             )
-            
+
             try:
                 with open(local_filename, "w") as f:
                     f.write(csv_buffer.getvalue())
@@ -506,6 +506,7 @@ def random_fastsimulation():
                 print(f"Failed to write CSV to {local_filename}: {e}")
 
             rec.clear()
+
 
 def csvs_to_excel_sheet():
     """
@@ -521,7 +522,7 @@ def csvs_to_excel_sheet():
         print(f"No CSV files found in {output_dir}, skipping Excel merge.")
         return
     excel_filename = output_dir / "combined_simulation_data.xlsx"
-    
+
     engines_to_try = ["xlsxwriter", "openpyxl"]
     for engine in engines_to_try:
         try:
@@ -535,7 +536,13 @@ def csvs_to_excel_sheet():
                         print(f"Failed to read {csv_path}: {e}")
                         continue
                     # write each CSV into the same sheet at increasing startcol (side by side)
-                    df.to_excel(writer, sheet_name=sheet_name, startrow=0, startcol=startcol, index=False)
+                    df.to_excel(
+                        writer,
+                        sheet_name=sheet_name,
+                        startrow=0,
+                        startcol=startcol,
+                        index=False,
+                    )
                     startcol += df.shape[1] + 1
             print(f"Combined Excel file created at {excel_filename}")
             return
@@ -543,19 +550,21 @@ def csvs_to_excel_sheet():
             print(f"Failed to write Excel with engine '{engine}': {e}")
 
 
-
-def main():
+def run():
     """
     Main function to run different fast simulations.
     1. Fixed fast simulation
     2. Random fast simulation
     3. Fixed fast simulation with continuous simulation
+
+    How to run this script:
+    1. Navigate to the backend directory of the project.
+    2. Activate the virtual environment
+    3. Run the script using Django's runscript command:
+        python manage.py runscript fastsim
     """
-    
+
     # fixed_fastsimulation()
     # random_fastsimulation()
     fixed_fastsimulation_with_continuous_simulation()
     csvs_to_excel_sheet()
-
-
-main()

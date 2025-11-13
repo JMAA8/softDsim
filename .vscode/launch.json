@@ -16,14 +16,14 @@
             "django": true
         },
         {
-            "name": "Python: Main",
+            "name": "Python: FastSim Script",
             "type": "debugpy",
             "request": "launch",
             "program": "${workspaceFolder}/backend/manage.py",
             "console": "externalTerminal",
             "args": [
                 "runscript",
-                "main.py"
+                "fastsim"
             ],
             "django": true
         }

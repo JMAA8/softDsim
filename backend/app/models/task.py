@@ -107,7 +107,7 @@ class CachedTasks:
         start = time.perf_counter()
         self.tasks: Set[Task] = set(Task.objects.filter(user_scenario_id=scenario_id))
         logging.info(f"Getting Tasks took {time.perf_counter() - start} seconds")
-        # todo raise if no scenario exists
+        # TODO: raise if no scenario exists
 
     def todo(self) -> QuerySet:
         """Returns all tasks that are not yet done."""

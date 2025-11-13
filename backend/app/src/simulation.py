@@ -202,7 +202,7 @@ def continue_simulation(session: CachedScenario, req) -> ScenarioResponse:
     event = event_triggered(session)
     if isinstance(event, Event):
         scenario_response = EventResponse(
-            # todo philip: don't know which one frontend wants to use, can delete one of the two text fields later
+            # TODO: philip: don't know which one frontend wants to use, can delete one of the two text fields later
             event_text=event.text,
             text=event.text,
             effects=get_effects_from_event(event),

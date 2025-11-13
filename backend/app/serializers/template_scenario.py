@@ -129,7 +129,7 @@ class TemplateScenarioSerializer(serializers.ModelSerializer):
         This custom create method is needed to enable a nested json structure in the post request to create a TemplateScenario.
         The method will create a TemplateScenario and all elementes of it (management_goal, question (action, textblock),...) in the database
         """
-        # todo philip: add try/catch
+        # TODO: philip: add try/catch
 
         # check if indexes are correct
         if not check_indexes(validated_data):
