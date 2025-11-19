@@ -5,7 +5,7 @@ from app.dto.request import Workpack
 User parameters for work packages where 8 identical Workpacks are used that do only tasks,
 i.e., no bug fixing, no unit testing, no integration testing, minimal meetings and training.
 """
-USERPARAMETERS = [
+USERPARAMETERS_ONLY_TASKS = [
     Workpack(
         bugfix=False,
         unittest=False,
