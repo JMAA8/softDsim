@@ -237,7 +237,31 @@ def run():
         python manage.py runscript fastsim
     """
 
-    # fixed_fastsimulation()
-    # random_fastsimulation()
-    fixed_fastsimulation_with_continuous_simulation()
+    try:
+        prompt = (
+            "Select fast simulation mode:\n"
+            "  1 - fixed continuous (default)\n"
+            "  2 - fixed\n"
+            "  3 - random\n"
+            "Enter choice [1]: "
+        )
+        choice = input(prompt).strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        print("No input detected, defaulting to '1' (fixed continuous).")
+        choice = "1"
+
+    if choice == "1":
+        print("Running: fixed_fastsimulation_with_continuous_simulation")
+        fixed_fastsimulation_with_continuous_simulation()
+    elif choice == "2":
+        print("Running: fixed_fastsimulation")
+        fixed_fastsimulation()
+    elif choice == "3":
+        print("Running: random_fastsimulation")
+        random_fastsimulation()
+    else:
+        print(f"Unrecognized choice '{choice}', defaulting to fixed continuous.")
+        fixed_fastsimulation_with_continuous_simulation()
+    
+    
     csvs_to_excel_sheet()
