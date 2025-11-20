@@ -13,7 +13,7 @@ from softDsim.settings import DEBUG_DIRECTORY
 import pandas as pd
 import fast_simulation_framework.fastsim_helpers as fh
 
-# User parameters (Workpacks) for simulations
+# User parameters(Workpacks) for simulations
 from fast_simulation_framework.workpacks.wp_only_do_tasks import USERPARAMETERS_ONLY_TASKS
 
 
@@ -225,10 +225,7 @@ def csvs_to_excel_sheet():
 
 def run():
     """
-    Main function to run different fast simulations.
-    1. Fixed fast simulation
-    2. Random fast simulation
-    3. Fixed fast simulation with continuous simulation
+    Function to run different fast simulations.
 
     How to run this script:
     1. Navigate to the backend directory of the project.
