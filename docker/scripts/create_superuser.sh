@@ -12,7 +12,7 @@ set -euo pipefail
 
 # -------- Locate repo root & env file ---------------------------------------
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 ENV_FILE="${REPO_ROOT}/backend/.env"
 
 [[ -f "$ENV_FILE" ]] || {
