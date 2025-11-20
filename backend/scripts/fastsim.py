@@ -5,7 +5,7 @@ and saves the results as CSV files.
 
 For Debug: It also combines the CSV files into a single Excel sheet
 """
-from random import randint, random
+from random import randint
 from statistics import mean
 from io import StringIO
 from pathlib import Path

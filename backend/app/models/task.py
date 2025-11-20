@@ -196,6 +196,6 @@ class CachedTasks:
         Returns the number of tasks that have been worked on.
         Defined as tasks that are done, but does not mean they are
         integration tested, has correct specification, unit tested, or bug free.
-        Only if a task is completely untouched it is not counted here.
+        Only if a task is only worked on(done=True) it counts here.
         """
         return len([t for t in self.tasks if t.done ])
