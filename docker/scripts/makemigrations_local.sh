@@ -2,8 +2,7 @@
 # -----------------------------------------------------------------------------
 # Tiny helper for generating Django DB migrations.
 # If models have changed, this script will create new
-# migration files in the migrations folder in
-# /backend/app/migrations
+# migration files in the migrations folder
 #   • Works no matter what your current directory is when you call the script.
 #   • Finds the project root automatically and jumps to the backend folder that
 #     contains manage.py, then runs `python manage.py makemigrations`.
@@ -18,7 +17,7 @@ set -euo pipefail
 # `BASH_SOURCE[0]` gives the *real* path of this script no matter how it is
 # invoked (relative path, absolute path, or via symlink).
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 BACKEND_DIR="${REPO_ROOT}/backend"
 
 if [[ ! -f "${BACKEND_DIR}/manage.py" ]]; then

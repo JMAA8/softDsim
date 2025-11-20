@@ -60,7 +60,7 @@ urlpatterns = [
     # user scenario
     path("user-scenario", UserScenarioViews.as_view()),
     path("user-scenario/<int:id>", UserScenarioViews.as_view()),
-    # just for testing. todo: remove later
+    # just for testing. TODO: remove later
     path("question", QuestionView.as_view(), name="question"),
     path("question/<str:id>", QuestionView.as_view(), name="question"),
     path("management-goal/", ManagementGoalView.as_view()),

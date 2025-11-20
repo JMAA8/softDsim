@@ -83,7 +83,7 @@ class UserView(APIView):  # PermissionRequiredMixin,
             )
 
         # when user is set to admin, grant all roles
-        # todo philip: quick fix - maybe find nicer solution
+        # TODO: philip: quick fix - maybe find nicer solution
         if request.data.get("admin") and request.user.admin:
             request.data["staff"] = True
             request.data["creator"] = True

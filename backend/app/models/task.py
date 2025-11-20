@@ -53,7 +53,8 @@ class TaskStatus:  # do not use this anylonger
     def integration_tested(scenario_id) -> QuerySet:
         """Returns all tasks that are successfully integration tested."""
         return Task.objects.filter(
-            user_scenario_id=scenario_id, integration_tested=True,
+            user_scenario_id=scenario_id,
+            integration_tested=True,
         )
 
     def bug(scenario_id) -> QuerySet:
@@ -97,7 +98,7 @@ class TaskStatus:  # do not use this anylonger
 
 class CachedTasks:
     """This is a version of the TasksStatus class that is somehow cached. You
-    can use it by instantiating one object by passing the scenario_id. Then use 
+    can use it by instantiating one object by passing the scenario_id. Then use
     it to get and update tasks as long as you want and in the end call the save
     method to save the changes to the database.
     """
@@ -106,7 +107,7 @@ class CachedTasks:
         start = time.perf_counter()
         self.tasks: Set[Task] = set(Task.objects.filter(user_scenario_id=scenario_id))
         logging.info(f"Getting Tasks took {time.perf_counter() - start} seconds")
-        # todo raise if no scenario exists
+        # TODO: raise if no scenario exists
 
     def todo(self) -> QuerySet:
         """Returns all tasks that are not yet done."""
@@ -185,3 +186,16 @@ class CachedTasks:
             ],
         )
         logging.warning(f"Saving tasks took {time.perf_counter() - start} seconds")
+
+    def len_tasks(self) -> int:
+        """Returns the total number of tasks in this cached set."""
+        return len(self.tasks)
+    
+    def len_tasks_worked_on(self) -> int:
+        """
+        Returns the number of tasks that have been worked on.
+        Defined as tasks that are done, but does not mean they are
+        integration tested, has correct specification, unit tested, or bug free.
+        Only if a task is only worked on(done=True) it counts here.
+        """
+        return len([t for t in self.tasks if t.done ])

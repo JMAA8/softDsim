@@ -1,4 +1,3 @@
-from deprecated.classic import deprecated
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -67,7 +66,3 @@ class QuestionView(APIView):
         template_scenario.delete()
 
         return Response({"status": "delete successful", "data": template_scenario_save})
-
-    # todo philip: implement patch
-    # def patch(self, request, scenario_id=None):
-    #     template_scenario = TemplateScenario.objects.get(id=scenario_id)

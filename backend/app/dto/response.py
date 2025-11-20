@@ -25,7 +25,7 @@ class AnswerDTO(BaseModel):
 
 class QuestionDTO(BaseModel):
     id: int
-    question_index: int  # todo philip: delete index (currently here for developing)
+    question_index: int  # TODO: philip: delete index (currently here for developing)
     text: str
     multi: bool
     answers: List[AnswerDTO]
@@ -33,7 +33,7 @@ class QuestionDTO(BaseModel):
 
 class QuestionCollectionDTO(BaseModel):
     id: int
-    index: int  # todo philip: delete index (currently here for developing)
+    index: int  # TODO: philip: delete index (currently here for developing)
     questions: List[QuestionDTO]
 
 

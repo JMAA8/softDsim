@@ -212,7 +212,7 @@ def add_tasks(session, event_effect):
         Task(difficulty=3, user_scenario=session.scenario)
         for _ in range(event_effect.hard_tasks)
     ]
-    # todo: find a way to add tasks to the CachedTasks and save at the end
+    # TODO: find a way to add tasks to the CachedTasks and save at the end
     # for task in tasks:
     #     session.tasks.tasks.add(task)
     Task.objects.bulk_create(tasks)

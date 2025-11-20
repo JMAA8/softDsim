@@ -14,7 +14,7 @@ class SimulationFragmentSerializer(serializers.ModelSerializer):
         model = SimulationFragment
         fields = ("text", "actions", "index", "simulation_end")
 
-    # todo philip: rework create method
+    # TODO: philip: rework create method
     def create(self, validated_data):
         """
         This method is not finished.
