@@ -64,14 +64,19 @@ if TYPE_CHECKING:
     from app.cache.scenario import CachedScenario
 
 
-def simulate(req, session: CachedScenario) -> None:
-    """This function does the actual simulation of a scenario fragment."""
-    if req.actions is None:
+def simulate(request, session: CachedScenario) -> None:
+    """
+    This function does the actual simulation of a scenario fragment.
+
+    :param request: Object with request data, like a SimulationRequest
+    :param session: The CachedScenario object representing the current simulation session
+    """
+    if request.actions is None:
         raise RequestActionException()
 
     normal_work_hour_day: int = 8
-    workpack = req.actions
-    logging.info(f"Workpack: {workpack}") # DEBUG: Log the received workpack
+    workpack = request.actions
+    logging.info(f"Workpack: {workpack}")  # DEBUG: Log the received workpack
     days = workpack.days
 
     # you can not do more meetings than hours per day
@@ -80,10 +85,10 @@ def simulate(req, session: CachedScenario) -> None:
             (workpack.meetings / days), (normal_work_hour_day + workpack.overtime)
         )
 
+    # Add or remove members from the team
     start = time.perf_counter()
-    if req.members and req.members != []:
-        # Add or remove members from the team
-        member_change = req.members
+    if request.members and request.members != []:
+        member_change = request.members
         for m in member_change:
             try:
                 s = SkillType.objects.get(name=m.skill_type)
@@ -93,8 +98,7 @@ def simulate(req, session: CachedScenario) -> None:
                 raise SimulationException(msg)
             if m.change > 0:
                 for _ in range(m.change):
-                    new_member = Member(
-                        skill_type=s, team=session.scenario.team)
+                    new_member = Member(skill_type=s, team=session.scenario.team)
                     new_member.save()
             else:
                 list_of_members = Member.objects.filter(
@@ -108,17 +112,16 @@ def simulate(req, session: CachedScenario) -> None:
                     msg = f"Cannot remove {m.change} members of type {s.name}."
                     logging.error(msg)
                     raise SimulationException(msg)
-    # logging.info(f"Member change took {time.perf_counter() - start} seconds")
+    # logging.info(f"Member change took {time.perf_counter() - start} seconds") # DEBUG: Log time taken for member changes
 
-    # team event
-    if req.actions.teamevent:
+    # team event: Will be at the end of the week
+    if request.actions.teamevent:
         days = days - 1
-        # team event will be at the end of the week
+        
 
-    # integration test
-    if req.actions.integrationtest:
+    # integration test: Will be at the end of the week
+    if request.actions.integrationtest:
         days = days - 1
-        # integration test will be at the end of the week
 
     workpack_status = WorkpackStatus(days, workpack)
 
@@ -131,13 +134,12 @@ def simulate(req, session: CachedScenario) -> None:
             session.scenario.state.day += 1
             for member in session.members:
                 member.calculate_familiarity(len(session.tasks.solved()))
-        logging.warning(
-            f"Team work took {time.perf_counter() - start} seconds")
+        logging.warning(f"Team work took {time.perf_counter() - start} seconds")
     else:
         logging.info(
             "There are no members in the team, so there is nothing to simulate."
         )
-    if req.actions.integrationtest:
+    if request.actions.integrationtest:
         tasks_to_integration_test = session.tasks.unit_tested()
         session.scenario.state.day += 1
         for t in tasks_to_integration_test:
@@ -147,9 +149,8 @@ def simulate(req, session: CachedScenario) -> None:
                 t.done = False
 
     # team event
-    if req.actions.teamevent:
-        cost = len(session.members) * \
-            session.scenario.config.cost_member_team_event
+    if request.actions.teamevent:
+        cost = len(session.members) * session.scenario.config.cost_member_team_event
         session.scenario.state.cost += cost
         session.scenario.state.day += 1
         for member in session.members:
@@ -159,9 +160,7 @@ def simulate(req, session: CachedScenario) -> None:
             member.motivation = min((member.motivation * 1.2, 1))
 
 
-
-
-def continue_simulation(session: CachedScenario, req) -> ScenarioResponse:
+def continue_simulation(session: CachedScenario, request) -> ScenarioResponse:
     """
     Continues the simulation based on the request and the current scenario state.
 
@@ -177,7 +176,7 @@ def continue_simulation(session: CachedScenario, req) -> ScenarioResponse:
     # 1. Process the request information
     # 1.1 check if request type is specified. might not be needed here anymore,
     # since it is already checked in simulation view.
-    if req.type is None:
+    if request.type is None:
         raise RequestTypeException()
 
     # 1.2 check if request type matches previous response type
@@ -194,7 +193,7 @@ def continue_simulation(session: CachedScenario, req) -> ScenarioResponse:
         "END": handle_end_request,
     }
     start = time.perf_counter()
-    request_handling_mapper[req.type](req, session)
+    request_handling_mapper[request.type](request, session)
     # {time.perf_counter() - start} seconds.")
 
     # check if event occurred
@@ -213,7 +212,7 @@ def continue_simulation(session: CachedScenario, req) -> ScenarioResponse:
             team=session.scenario.team.stats(session.members),
         )
 
-        return complete_scenario_step(session, req, scenario_response)
+        return complete_scenario_step(session, request, scenario_response)
 
     # 2. Check if Simulation Fragment ended
     # if fragment ended -> increase counter -> next component will be loaded in next step
@@ -271,7 +270,7 @@ def continue_simulation(session: CachedScenario, req) -> ScenarioResponse:
         scenario_response = ResultDTO()
         # didn't want to rewrite the whole get_result_response function
 
-    return complete_scenario_step(session, req, scenario_response)
+    return complete_scenario_step(session, request, scenario_response)
 
 
 def complete_scenario_step(session: CachedScenario, req, scenario_response):

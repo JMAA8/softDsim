@@ -44,54 +44,74 @@ def init_skill_types(is_fixed_mode: bool = False):
     """
 
     try:
-        s1 = SkillType.objects.get(name="s1").delete()
-        s2 = SkillType.objects.get(name="s2").delete()
-        s3 = SkillType.objects.get(name="s3").delete()
-        s4 = SkillType.objects.get(name="s4").delete()
+        s1 = SkillType.objects.get(name="s1 Junior Backend Developer").delete()
+        s2 = SkillType.objects.get(name="s2 Senior Backend Developer").delete()
+        s3 = SkillType.objects.get(name="s3 Junior Frontend Developer").delete()
+        s4 = SkillType.objects.get(name="s4 Senior Frontend Developer").delete()
+        s5 = SkillType.objects.get(name="s5 Junior Consultant").delete()
+        s6 = SkillType.objects.get(name="s6 Senior Consultant").delete()
     except:
         pass
 
     if is_fixed_mode:
         s1 = SkillType.objects.create(
-            name="s1",
-            cost_per_day=171,
+            name="s1 Junior Backend Developer",
+            cost_per_day=171.15,
             throughput=2,
             error_rate=0.06,
             development_quality=25,
-            management_quality=10,
+            management_quality=40,
         )
         s2 = SkillType.objects.create(
-            name="s2",
+            name="s2 Senior Backend Developer",
             cost_per_day=250,
             throughput=3,
             error_rate=0.03,
             development_quality=70,
-            management_quality=10,
+            management_quality=40,
         )
         s3 = SkillType.objects.create(
-            name="s3",
-            cost_per_day=184,
+            name="s3 Junior Frontend Developer",
+            cost_per_day=184.6,
             throughput=2,
             error_rate=0.05,
             development_quality=20,
-            management_quality=10,
+            management_quality=40,
         )
         s4 = SkillType.objects.create(
-            name="s4",
-            cost_per_day=216,
+            name="s4 Senior Frontend Developer",
+            cost_per_day=216.09,
             throughput=3,
             error_rate=0.03,
             development_quality=50,
-            management_quality=10,
+            management_quality=40,
         )
-        return [s1, s2, s3, s4]
+        s5 = SkillType.objects.create(
+            name="s5 Junior Consultant",
+            cost_per_day=182.69,
+            throughput=2,
+            error_rate=0.06,
+            development_quality=20,
+            management_quality=50,
+        )
+        s6 = SkillType.objects.create(
+            name="s6 Senior Consultant",
+            cost_per_day=230.77,
+            throughput=4,
+            error_rate=0.03,
+            development_quality=20,
+            management_quality=80,
+        )
+        return [s1, s2, s3, s4, s5, s6]
     else:
-        s1 = SkillType.objects.create(name="s1", cost_per_day=200)
-        s2 = SkillType.objects.create(name="s2", cost_per_day=350)
-        s3 = SkillType.objects.create(name="s3", cost_per_day=500)
-        s4 = SkillType.objects.create(name="s4", cost_per_day=400)
-
-    return [s1, s2, s3, s4]
+        s1 = SkillType.objects.create(name="s1 Junior Backend Developer", cost_per_day=200)
+        s2 = SkillType.objects.create(name="s2 Senior Backend Developer", cost_per_day=350)
+        s3 = SkillType.objects.create(name="s3 Junior Frontend Developer", cost_per_day=500)
+        s4 = SkillType.objects.create(name="s4 Senior Frontend Developer", cost_per_day=400)
+        s5 = SkillType.objects.create(name="s5 Junior Consultant", cost_per_day=250)
+        s6 = SkillType.objects.create(name="s6 Senior Consultant", cost_per_day=300)
+        
+    return [s1, s2, s3, s4, s5, s6]
 
 
 def init_members(skill_types):
@@ -175,6 +195,10 @@ def set_skill_types_random(skill_types: List[SkillType]):
     skill_types[2].error_rate = round(random() * 0.25, 2)
     skill_types[3].throughput = randint(2, 6)
     skill_types[3].error_rate = round(random() * 0.2 + 0.05, 2)
+    skill_types[4].throughput = randint(1, 4)
+    skill_types[4].error_rate = round(random() * 0.22 + 0.08, 2)
+    skill_types[5].throughput = randint(4, 9)
+    skill_types[5].error_rate = round(random() * 0.28 + 0.04, 2)
 
 
 def set_tasks_random(u):
@@ -259,6 +283,10 @@ def np_record(
             skill_types[2].error_rate,
             skill_types[3].throughput,
             skill_types[3].error_rate,
+            skill_types[4].throughput,
+            skill_types[4].error_rate,
+            skill_types[5].throughput,
+            skill_types[5].error_rate,
             UP_n,
             workpack.days,
             workpack.bugfix,
@@ -318,6 +346,10 @@ class NpRecord:
                 "s3_err",
                 "s4_thr",
                 "s4_err",
+                "s5_thr",
+                "s5_err",
+                "s6_thr",
+                "s6_err",
                 "UP",
                 "days",
                 "bugfix",

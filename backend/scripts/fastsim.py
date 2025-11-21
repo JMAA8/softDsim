@@ -15,6 +15,7 @@ import fast_simulation_framework.fastsim_helpers as fh
 
 # User parameters(Workpacks) for simulations
 from fast_simulation_framework.workpacks.wp_only_do_tasks import USERPARAMETERS_ONLY_TASKS
+from fast_simulation_framework.workpacks.wp_example import USERPARAMETERS_EXAMPLE as UPs
 
 
 # Configuration for simulation runs
@@ -41,7 +42,7 @@ def fixed_fastsimulation_with_continuous_simulation():
 
     for x in range(1, RUNS_OF_SIM + 1):
         fh.set_config_fixed(config)
-        for n, UP in enumerate(USERPARAMETERS_ONLY_TASKS):
+        for n, UP in enumerate(UPs):
 
             if is_first_run:
                 fh.set_scenario(scenario, state)
@@ -99,7 +100,7 @@ def fixed_fastsimulation():
     members = fh.init_members(skill_types)
     for x in range(1, RUNS_OF_SIM + 1):
         fh.set_config_fixed(config)
-        for n, UP in enumerate(USERPARAMETERS_ONLY_TASKS):
+        for n, UP in enumerate(UPs):
 
             fh.set_scenario(scenario, state)
             fh.set_members(members)
@@ -148,7 +149,7 @@ def random_fastsimulation():
     for x in range(1, RUNS_OF_SIM + 1):
         fh.set_config_random(config)
         fh.set_skill_types_random(skill_types)
-        for n, UP in enumerate(USERPARAMETERS_ONLY_TASKS):
+        for n, UP in enumerate(UPs):
 
             fh.set_scenario(scenario, state)
             fh.set_members(members)
@@ -222,6 +223,51 @@ def csvs_to_excel_sheet():
         except Exception as e:
             print(f"Failed to write Excel with engine '{engine}': {e}")
 
+def insert_score_formulas():
+    """
+    Insert score calculation formulas into the Excel sheet.
+    Based on a 12 week workpack simulation structure and a budget of 250000
+    """
+    quality_score_formula = "=IF(AV13=0, 0, (1 - (AU13/AV13))^1.0 * 100)"
+    budget_score_formula = "=IF(AM13<=250000,100,MAX(0, (100 - (( (AM13/250000) - 1 ) * 100 )^1)) * 100/100)"
+    time_score_formula = "=IF(AN13<=60,100,MAX(0, (100 - (( (AN13/60) - 1 ) * 100 )^1)) * 100 / 100)"
+    total_score_formula = "=ROUND((K19 + L19 + M19) / (300) * 100,2)"
+    
+    excel_filename = OUTPUT_DIR / "combined_simulation_data.xlsx"
+
+    # Ensure file exists
+    if not excel_filename.exists():
+        print(f"No combined Excel file found at {excel_filename}, skipping score insertion.")
+        return
+
+    try:
+        import openpyxl
+
+        # Load workbook and pick the SimulationData sheet if present
+        wb = openpyxl.load_workbook(excel_filename)
+        sheet_name = "SimulationData"
+        if sheet_name in wb.sheetnames:
+            ws = wb[sheet_name]
+        else:
+            ws = wb[wb.sheetnames[0]]
+
+        # Write headers for the three scores (row 18)
+        ws["K18"] = "Quality Score"
+        ws["L18"] = "Budget Score"
+        ws["M18"] = "Time Score"
+        ws["N18"] = "Total Score"
+
+        # Insert formulas into row 19 for each score
+        ws["K19"] = quality_score_formula
+        ws["L19"] = budget_score_formula
+        ws["M19"] = time_score_formula
+        ws["N19"] = total_score_formula
+
+        # Save workbook
+        wb.save(excel_filename)
+        print(f"Inserted score formulas into {excel_filename}")
+    except Exception as e:
+        print(f"Failed to insert score formulas into {excel_filename}: {e}")
 
 def run():
     """
@@ -262,3 +308,4 @@ def run():
     
     
     csvs_to_excel_sheet()
+    insert_score_formulas()
