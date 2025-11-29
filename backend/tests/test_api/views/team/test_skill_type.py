@@ -4,7 +4,7 @@ from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from models import Course
+from app.models import Course
 from app.models.team import SkillType
 from test_api.factories import user_data, skill_type_data
 
