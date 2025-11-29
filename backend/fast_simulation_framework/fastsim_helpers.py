@@ -16,7 +16,6 @@ from app.dto.request import SimulationRequest, Workpack
 from fast_simulation_framework.wrappers import FastSecenario, FastTasks
 
 
-
 def init_scenario() -> UserScenario:
     """
     Initialize User Scenario, Scenario State, and Team
@@ -104,13 +103,21 @@ def init_skill_types(is_fixed_mode: bool = False):
         )
         return [s1, s2, s3, s4, s5, s6]
     else:
-        s1 = SkillType.objects.create(name="s1 Junior Backend Developer", cost_per_day=200)
-        s2 = SkillType.objects.create(name="s2 Senior Backend Developer", cost_per_day=350)
-        s3 = SkillType.objects.create(name="s3 Junior Frontend Developer", cost_per_day=500)
-        s4 = SkillType.objects.create(name="s4 Senior Frontend Developer", cost_per_day=400)
+        s1 = SkillType.objects.create(
+            name="s1 Junior Backend Developer", cost_per_day=200
+        )
+        s2 = SkillType.objects.create(
+            name="s2 Senior Backend Developer", cost_per_day=350
+        )
+        s3 = SkillType.objects.create(
+            name="s3 Junior Frontend Developer", cost_per_day=500
+        )
+        s4 = SkillType.objects.create(
+            name="s4 Senior Frontend Developer", cost_per_day=400
+        )
         s5 = SkillType.objects.create(name="s5 Junior Consultant", cost_per_day=250)
         s6 = SkillType.objects.create(name="s6 Senior Consultant", cost_per_day=300)
-        
+
     return [s1, s2, s3, s4, s5, s6]
 
 
@@ -176,7 +183,7 @@ def set_config_fixed(config: ScenarioConfig):
     Scenario Configuration with fixed parameters.
     Used for testing and debugging.
     """
-    config.stress_weekend_reduction = -0.2
+    config.stress_weekend_reduction = 0.2
     config.stress_overtime_increase = 0.04
     config.stress_error_increase = 0.02
     config.done_tasks_per_meeting = 50

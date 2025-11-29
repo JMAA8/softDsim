@@ -1,10 +1,11 @@
 """
 Fast Simulation Script
 This script runs different types of simulations (random, fixed, and fixed continuous)
-and saves the results as CSV files. 
+and saves the results as CSV files.
 
 For Debug: It also combines the CSV files into a single Excel sheet
 """
+
 from random import randint
 from statistics import mean
 from io import StringIO
@@ -14,8 +15,10 @@ import pandas as pd
 import fast_simulation_framework.fastsim_helpers as fh
 
 # User parameters(Workpacks) for simulations
-from fast_simulation_framework.workpacks.wp_only_do_tasks import USERPARAMETERS_ONLY_TASKS
-from fast_simulation_framework.workpacks.wp_example import USERPARAMETERS_EXAMPLE as UPs
+from fast_simulation_framework.workpacks.wp_only_do_tasks import (
+    USERPARAMETERS_ONLY_TASKS as UPs,
+)
+from fast_simulation_framework.workpacks.wp_example import USERPARAMETERS_EXAMPLE
 
 
 # Configuration for simulation runs
@@ -223,6 +226,7 @@ def csvs_to_excel_sheet():
         except Exception as e:
             print(f"Failed to write Excel with engine '{engine}': {e}")
 
+
 def insert_score_formulas():
     """
     Insert score calculation formulas into the Excel sheet.
@@ -230,14 +234,18 @@ def insert_score_formulas():
     """
     quality_score_formula = "=IF(AV13=0, 0, (1 - (AU13/AV13))^1.0 * 100)"
     budget_score_formula = "=IF(AM13<=250000,100,MAX(0, (100 - (( (AM13/250000) - 1 ) * 100 )^1)) * 100/100)"
-    time_score_formula = "=IF(AN13<=60,100,MAX(0, (100 - (( (AN13/60) - 1 ) * 100 )^1)) * 100 / 100)"
+    time_score_formula = (
+        "=IF(AN13<=60,100,MAX(0, (100 - (( (AN13/60) - 1 ) * 100 )^1)) * 100 / 100)"
+    )
     total_score_formula = "=ROUND((K19 + L19 + M19) / (300) * 100,2)"
-    
+
     excel_filename = OUTPUT_DIR / "combined_simulation_data.xlsx"
 
     # Ensure file exists
     if not excel_filename.exists():
-        print(f"No combined Excel file found at {excel_filename}, skipping score insertion.")
+        print(
+            f"No combined Excel file found at {excel_filename}, skipping score insertion."
+        )
         return
 
     try:
@@ -268,6 +276,7 @@ def insert_score_formulas():
         print(f"Inserted score formulas into {excel_filename}")
     except Exception as e:
         print(f"Failed to insert score formulas into {excel_filename}: {e}")
+
 
 def run():
     """
@@ -305,7 +314,6 @@ def run():
     else:
         print(f"Unrecognized choice '{choice}', defaulting to fixed continuous.")
         fixed_fastsimulation_with_continuous_simulation()
-    
-    
+
     csvs_to_excel_sheet()
     insert_score_formulas()

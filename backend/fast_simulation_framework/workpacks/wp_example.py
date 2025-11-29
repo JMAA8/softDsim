@@ -32,7 +32,7 @@ USERPARAMETERS_EXAMPLE = [
         unittest=False,
         integrationtest=False,
         meetings=3,
-        training=1,
+        training=2,
         teamevent=False,
         salary=0,
         overtime=0,
@@ -42,17 +42,17 @@ USERPARAMETERS_EXAMPLE = [
         unittest=True,
         integrationtest=False,
         meetings=2,
-        training=1,
-        teamevent=False,
+        training=2,
+        teamevent=True,
         salary=0,
-        overtime=0,
+        overtime=-1,
     ),
     Workpack( #3
         bugfix=False,
         unittest=True,
         integrationtest=False,
         meetings=2,
-        training=0,
+        training=2,
         teamevent=False,
         salary=0,
         overtime=-1, # Stress relief 
@@ -62,7 +62,7 @@ USERPARAMETERS_EXAMPLE = [
         unittest=True,
         integrationtest=False,
         meetings=3,
-        training=0,
+        training=2,
         teamevent=True, # Too much stress, need a morale boost
         salary=0,
         overtime=-1,  # Stress relief
@@ -72,7 +72,7 @@ USERPARAMETERS_EXAMPLE = [
         unittest=True,
         integrationtest=False,
         meetings=2,
-        training=0,
+        training=2,
         teamevent=False,
         salary=0,
         overtime=1, # light push to not lag behind
@@ -82,8 +82,8 @@ USERPARAMETERS_EXAMPLE = [
         unittest=True,
         integrationtest=True,
         meetings=2,
-        training=0,
-        teamevent=False,
+        training=1,
+        teamevent=True,
         salary=0,
         overtime=0,
     ),
@@ -92,10 +92,10 @@ USERPARAMETERS_EXAMPLE = [
         unittest=True,
         integrationtest=True,
         meetings=3,
-        training=0,
+        training=2,
         teamevent=False,
         salary=0,
-        overtime=1,  # light push to stabilize the build
+        overtime=2,  # light push to stabilize the build
     ),
     Workpack( #8
         bugfix=True,
@@ -103,7 +103,7 @@ USERPARAMETERS_EXAMPLE = [
         integrationtest=True,
         meetings=2,
         training=0,
-        teamevent=False,
+        teamevent=True,
         salary=0,
         overtime=2,  # enforce overtime: crunch time
     ),
@@ -122,10 +122,10 @@ USERPARAMETERS_EXAMPLE = [
         unittest=False,
         integrationtest=False,
         meetings=4,  # release meetings
-        training=1,
+        training=0,
         teamevent=True,  # morale boost at end
         salary=0,
-        overtime=0,
+        overtime=1,
     ),
     Workpack( #11
         bugfix=False,
@@ -135,6 +135,6 @@ USERPARAMETERS_EXAMPLE = [
         training=0,
         teamevent=False,
         salary=0,
-        overtime=-1,  # Last week, squeeze in extra hours
+        overtime=-1,
     ),
 ]
