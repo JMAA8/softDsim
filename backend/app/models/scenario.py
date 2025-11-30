@@ -1,5 +1,5 @@
 from django.db import models
-from django.core.validators import MinValueValidator
+from django.core.validators import MinValueValidator, MaxValueValidator
 
 
 class ScenarioConfig(models.Model):
@@ -29,7 +29,7 @@ class ScenarioConfig(models.Model):
 
     name = models.CharField(max_length=32, unique=True)
     stress_weekend_reduction = models.FloatField(
-        default=0.15, validators=[MinValueValidator(0.0)]
+        default=0.15, validators=[MinValueValidator(0.0), MaxValueValidator(1.0)]
     )
     stress_overtime_increase = models.FloatField(default=0.05)
     stress_error_increase = models.FloatField(default=0.02)
