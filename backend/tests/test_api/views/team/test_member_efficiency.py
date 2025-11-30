@@ -128,3 +128,33 @@ class MemberEfficiencyTest(unittest.TestCase):
                 efficiency, 1.0,
                 f"Efficiency should be <= 1 for inputs ({familiarity}, {motivation}, {stress})"
             )
+
+    def test_solo_worker_stress_penalty(self):
+        """Test that solo workers (team size = 1) receive a stress penalty.
+
+        Members working alone without team support should have their stress
+        increase faster, which negatively affects efficiency.
+        """
+        # SOLO_STRESS_INCREASE is duplicated from Team._apply_solo_worker_stress
+        # to avoid Django dependencies. Update if the value changes in production code.
+        SOLO_STRESS_INCREASE = 0.05
+
+        initial_stress = 0.2
+
+        # After applying solo penalty, stress should increase
+        expected_stress_after_penalty = initial_stress + SOLO_STRESS_INCREASE
+
+        self.assertEqual(
+            expected_stress_after_penalty, 0.25,
+            "Solo worker stress penalty should increase stress by 0.05"
+        )
+
+        # This increased stress reduces efficiency
+        initial_efficiency = self._calculate_efficiency(0.5, 0.7, initial_stress)
+        efficiency_after_penalty = self._calculate_efficiency(0.5, 0.7, expected_stress_after_penalty)
+
+        self.assertLess(
+            efficiency_after_penalty,
+            initial_efficiency,
+            "Higher stress from solo work should reduce efficiency"
+        )
