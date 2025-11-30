@@ -1,5 +1,4 @@
 import unittest
-from unittest.mock import MagicMock
 
 
 class MemberEfficiencyTest(unittest.TestCase):
@@ -9,14 +8,16 @@ class MemberEfficiencyTest(unittest.TestCase):
     by directly testing the calculation logic.
     """
 
+    # IDEAL_STRESS_LEVEL is duplicated from Member model to avoid Django dependencies.
+    # If this value changes in Member, it should be updated here as well.
+    IDEAL_STRESS_LEVEL = 0.2
+
     def _calculate_efficiency(self, familiarity, motivation, stress):
         """Calculate member efficiency using the same formula as Member.efficiency.
 
         This mirrors the calculation in app/models/team.py Member.efficiency property.
-        The IDEAL_STRESS_LEVEL constant is 0.2.
         """
-        IDEAL_STRESS_LEVEL = 0.2
-        optimal_stress_contribution = 1 - abs(stress - IDEAL_STRESS_LEVEL)
+        optimal_stress_contribution = 1 - abs(stress - self.IDEAL_STRESS_LEVEL)
         base_efficiency = (familiarity + motivation + optimal_stress_contribution) / 3
         return base_efficiency
 
