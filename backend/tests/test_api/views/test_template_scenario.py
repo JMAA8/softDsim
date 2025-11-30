@@ -6,7 +6,7 @@ from pathlib import Path
 import json
 from test_api.factories import user_data, template_scenario_data
 
-from models import TemplateScenario
+from app.models import TemplateScenario
 
 User = get_user_model()
 

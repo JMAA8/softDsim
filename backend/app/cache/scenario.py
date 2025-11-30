@@ -8,6 +8,9 @@ from time import perf_counter
 
 
 class CachedScenario:
+    """
+    A cached representation of a UserScenario, including its members and tasks.
+    """
     scenario: UserScenario
     members: List[Member]
     tasks: CachedTasks
@@ -28,7 +31,7 @@ class CachedScenario:
             fields=["familiar_tasks", "familiarity", "xp", "stress", "motivation"],
         )
         self.tasks.save()
-        logging.info(f"Saving CachedScenario took {perf_counter() - start} seconds")
+        logging.info(f"Saving CachedScenario took {perf_counter() - start} seconds") # DEBUG
 
     def update_internals(self):
         # 1. Update members familiarity

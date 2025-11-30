@@ -36,8 +36,7 @@ class RequestTypeMismatchException(BaseException):
     """Raised when request type does not match response type of last step in history."""
 
     def __init__(self, type):
-        super().__init__(
-            f"Request type {type} does not match previous response type.")
+        super().__init__(f"Request type {type} does not match previous response type.")
 
 
 class TooManyMeetingsException(BaseException):
