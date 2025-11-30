@@ -27,7 +27,7 @@ class FastTasks(CachedTasks):
         self.tasks = tasks
 
 
-class FastSecenario(CachedScenario):
+class FastScenario(CachedScenario):
     """
     A lightweight version of CachedScenario for fast simulations.
 

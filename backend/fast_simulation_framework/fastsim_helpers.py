@@ -13,7 +13,7 @@ from app.models.team import Member, SkillType, Team
 from app.models.user_scenario import ScenarioState, UserScenario
 from app.src.simulation import simulate
 from app.dto.request import SimulationRequest, Workpack
-from fast_simulation_framework.wrappers import FastSecenario, FastTasks
+from fast_simulation_framework.wrappers import FastScenario, FastTasks
 
 
 def init_scenario() -> Tuple[UserScenario, ScenarioState, Team]:
@@ -223,7 +223,7 @@ def run_simulation(
         UP_n (int): Identifier or count related to the workpack.
     """
     scenario.config = config
-    s = FastSecenario(scenario, members, tasks, 1, 1)
+    s = FastScenario(scenario, members, tasks, 1, 1)
     r = SimulationRequest(scenario_id=0, type="SIMULATION", actions=UP)
     simulate(r, s)
     rec.add(s, config, skill_types, UP, UP_n)
@@ -238,7 +238,7 @@ def run_continuous_simulation(
     rec: "NpRecord",
     UP: Workpack,
     UP_n: int,
-) -> FastSecenario:
+) -> FastScenario:
     """
     Run a continuous simulation with given parameters.
     On the first run, initializes a new FastSecenario.
@@ -261,7 +261,7 @@ def run_continuous_simulation(
     if UP_n == 0:
         # First run of continuous simulation
         scenario.config = config
-        s = FastSecenario(scenario, members, tasks, 1, 1)
+        s = FastScenario(scenario, members, tasks, 1, 1)
         r = SimulationRequest(scenario_id=0, type="SIMULATION", actions=UP)
         simulate(r, s)
         rec.add(s, config, skill_types, UP, UP_n)
@@ -354,7 +354,7 @@ def set_scenario_state(state: ScenarioState) -> ScenarioState:
 
 
 def np_record(
-    s: FastSecenario,
+    s: FastScenario,
     config: ScenarioConfig,
     skill_types: List[SkillType],
     workpack: Workpack,
@@ -425,7 +425,7 @@ class NpRecord:
     def __init__(self):
         self.data = None
 
-    def add(self, s: FastSecenario, *args):
+    def add(self, s: FastScenario, *args):
         if self.data is None:
             self.data = np.array([np_record(s, *args)])
         else:
