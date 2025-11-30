@@ -1004,13 +1004,12 @@ class Member(models.Model):
     @property
     def efficiency(self) -> float:
         """
-        Calculate the efficiency of the member based on their attributes and team size.
+        Calculate the efficiency of the member based on their attributes.
 
         The efficiency is calculated from:
         - Familiarity with tasks
         - Current motivation level
         - Stress level (with 0.2 being the optimal stress level)
-        - Team size (teams with more than 3 members get a 10% boost)
 
         Returns:
             float: Efficiency value between 0.0 and 1.0
@@ -1024,14 +1023,7 @@ class Member(models.Model):
             self.familiarity + self.motivation + optimal_stress_contribution
         ) / 3
 
-        # Get team size and apply team size bonus if applicable
-        team_size = self.team.members.count()
-
-        if team_size > 3:
-            # Apply a 10% bonus for larger teams, capped at 1.0
-            return min(base_efficiency * 1.1, 1.0)
-        else:
-            return base_efficiency
+        return base_efficiency
 
     def calculate_familiarity(self, solved_tasks: int) -> float:
         """
