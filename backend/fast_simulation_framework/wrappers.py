@@ -18,21 +18,21 @@ if TYPE_CHECKING:
 class FastTasks(CachedTasks):
     """
     A lightweight version of CachedTasks for fast simulations.
-
-    Args:
-        CachedTasks: The original CachedTasks instance.
     """
 
     def __init__(self, tasks: Set[Task]):
+        """
+        Initialize FastTasks with a set of Task objects.
+
+        Args:
+            tasks (Set[Task]): A set of Task objects to initialize FastTasks with.
+        """
         self.tasks = tasks
 
 
 class FastScenario(CachedScenario):
     """
     A lightweight version of CachedScenario for fast simulations.
-
-    Args:
-        CachedScenario: The original CachedScenario instance.
     """
 
     def __init__(
@@ -43,6 +43,16 @@ class FastScenario(CachedScenario):
         id: int,
         config: int,
     ) -> None:
+        """
+        Initialize FastScenario with given parameters.
+
+        Args:
+            scenario (UserScenario): UserScenario object.
+            members (List[Member]): List of Member objects.
+            tasks (FastTasks): FastTasks object.
+            id (int): Identifier for the FastScenario.
+            config (int): Configuration identifier for the FastScenario.
+        """
         self.id = id
         self.scenario = scenario
         self.members = members

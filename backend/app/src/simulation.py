@@ -117,7 +117,6 @@ def simulate(request, session: CachedScenario) -> None:
     # team event: Will be at the end of the week
     if request.actions.teamevent:
         days = days - 1
-        
 
     # integration test: Will be at the end of the week
     if request.actions.integrationtest:

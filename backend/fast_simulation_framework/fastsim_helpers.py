@@ -40,7 +40,7 @@ def init_scenario() -> Tuple[UserScenario, ScenarioState, Team]:
 def init_config(is_fixed_mode: bool = False) -> ScenarioConfig:
     """
     Initialize Scenario Configuration with default parameters.
-    Adjustments has been made to allow for randomization when is_fixed_mode is False.
+    When is_fixed_mode is False, random parameters are used.
 
     Args:
         is_fixed_mode (bool, optional): When true, use fixed parameters and no randomization. Defaults to False.
@@ -50,7 +50,7 @@ def init_config(is_fixed_mode: bool = False) -> ScenarioConfig:
     """
     try:
         ScenarioConfig.objects.get(name="fast_sim_config").delete()
-    except:
+    except ScenarioConfig.DoesNotExist:
         pass
 
     if is_fixed_mode:
@@ -82,12 +82,12 @@ def init_skill_types(is_fixed_mode: bool = False):
     """
 
     try:
-        s1 = SkillType.objects.get(name="s1 Junior Backend Developer").delete()
-        s2 = SkillType.objects.get(name="s2 Senior Backend Developer").delete()
-        s3 = SkillType.objects.get(name="s3 Junior Frontend Developer").delete()
-        s4 = SkillType.objects.get(name="s4 Senior Frontend Developer").delete()
-        s5 = SkillType.objects.get(name="s5 Junior Consultant").delete()
-        s6 = SkillType.objects.get(name="s6 Senior Consultant").delete()
+        SkillType.objects.get(name="s1 Junior Backend Developer").delete()
+        SkillType.objects.get(name="s2 Senior Backend Developer").delete()
+        SkillType.objects.get(name="s3 Junior Frontend Developer").delete()
+        SkillType.objects.get(name="s4 Senior Frontend Developer").delete()
+        SkillType.objects.get(name="s5 Junior Consultant").delete()
+        SkillType.objects.get(name="s6 Senior Consultant").delete()
     except:
         pass
 
