@@ -16,11 +16,25 @@ if TYPE_CHECKING:
 
 
 class FastTasks(CachedTasks):
+    """
+    A lightweight version of CachedTasks for fast simulations.
+
+    Args:
+        CachedTasks: The original CachedTasks instance.
+    """
+
     def __init__(self, tasks: Set[Task]):
         self.tasks = tasks
 
 
 class FastSecenario(CachedScenario):
+    """
+    A lightweight version of CachedScenario for fast simulations.
+
+    Args:
+        CachedScenario: The original CachedScenario instance.
+    """
+
     def __init__(
         self,
         scenario: UserScenario,

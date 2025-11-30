@@ -12,7 +12,7 @@ from io import StringIO
 from pathlib import Path
 from softDsim.settings import DEBUG_DIRECTORY
 import pandas as pd
-import fast_simulation_framework.fastsim_helpers as fh
+from fast_simulation_framework.fastsim_helpers import *
 
 # User parameters(Workpacks) for simulations
 from fast_simulation_framework.workpacks.wp_only_do_tasks import (
@@ -36,29 +36,26 @@ def fixed_fastsimulation_with_continuous_simulation():
     print("Started fixed fastsimulation with continuous simulation")
     is_simulation_fixed = True
     is_first_run = True
-    rec = fh.NpRecord()
-    scenario, state, team = fh.init_scenario()
-    config = fh.init_config()
-    skill_types = fh.init_skill_types(is_simulation_fixed)
-    members = fh.init_members(skill_types)
-    counter = 0
+    rec = NpRecord()
+    scenario, state, team = init_scenario()
+    config = init_config(is_simulation_fixed)
+    skill_types = init_skill_types(is_simulation_fixed)
+    members = init_members(skill_types)
 
     for x in range(1, RUNS_OF_SIM + 1):
-        fh.set_config_fixed(config)
         for n, UP in enumerate(UPs):
 
             if is_first_run:
-                fh.set_scenario(scenario, state)
-                fh.set_members(members)
-                tasks = fh.set_tasks_fixed(scenario)
-                scenario = fh.run_continuous_simulation(
-                    scenario, config, members, tasks, skill_types, rec, UP, n, counter
+                state = set_scenario_state(state)
+                members = set_members(members)
+                tasks = set_tasks_fixed(scenario)
+                scenario = run_continuous_simulation(
+                    scenario, config, members, tasks, skill_types, rec, UP, n
                 )
                 is_first_run = False
-                counter += 1
             else:
-                scenario = fh.run_continuous_simulation(
-                    scenario, config, members, tasks, skill_types, rec, UP, n, counter
+                scenario = run_continuous_simulation(
+                    scenario, config, members, tasks, skill_types, rec, UP, n
                 )
 
             # print(f"{len(tasks.done())} \t {mean([m.efficiency for m in members])}")
@@ -96,19 +93,18 @@ def fixed_fastsimulation():
     """
     print("Started fixed fastsimulation")
     is_simulation_fixed = True
-    rec = fh.NpRecord()
-    scenario, state, team = fh.init_scenario()
-    config = fh.init_config()
-    skill_types = fh.init_skill_types(is_simulation_fixed)
-    members = fh.init_members(skill_types)
+    rec = NpRecord()
+    scenario, state, team = init_scenario()
+    config = init_config(is_simulation_fixed)
+    skill_types = init_skill_types(is_simulation_fixed)
+    members = init_members(skill_types)
     for x in range(1, RUNS_OF_SIM + 1):
-        fh.set_config_fixed(config)
         for n, UP in enumerate(UPs):
 
-            fh.set_scenario(scenario, state)
-            fh.set_members(members)
-            tasks = fh.set_tasks_fixed(scenario)
-            fh.run_simulation(scenario, config, members, tasks, skill_types, rec, UP, n)
+            state = set_scenario_state(state)
+            members = set_members(members)
+            tasks = set_tasks_fixed(scenario)
+            run_simulation(scenario, config, members, tasks, skill_types, rec, UP, n)
             print(f"{len(tasks.done())} \t {mean([m.efficiency for m in members])}")
 
         if x % CREATE_EVERY_RUN_CSV == 0:
@@ -144,20 +140,18 @@ def random_fastsimulation():
     """
     print("Started random fastsimulation")
     is_simulation_fixed = False
-    rec = fh.NpRecord()
-    scenario, state, team = fh.init_scenario()
-    config = fh.init_config()
-    skill_types = fh.init_skill_types(is_simulation_fixed)
-    members = fh.init_members(skill_types)
+    rec = NpRecord()
+    scenario, state, team = init_scenario()
+    config = init_config()
+    skill_types = init_skill_types(is_simulation_fixed)
+    members = init_members(skill_types)
     for x in range(1, RUNS_OF_SIM + 1):
-        fh.set_config_random(config)
-        fh.set_skill_types_random(skill_types)
         for n, UP in enumerate(UPs):
 
-            fh.set_scenario(scenario, state)
-            fh.set_members(members)
-            tasks = fh.set_tasks_random(scenario)
-            fh.run_simulation(scenario, config, members, tasks, skill_types, rec, UP, n)
+            state = set_scenario_state(state)
+            members = set_members(members)
+            tasks = set_tasks_random(scenario)
+            run_simulation(scenario, config, members, tasks, skill_types, rec, UP, n)
             print(f"{len(tasks.done())} \t {mean([m.efficiency for m in members])}")
 
         if x % CREATE_EVERY_RUN_CSV == 0:
