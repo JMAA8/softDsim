@@ -546,7 +546,18 @@ class Team(models.Model):
 
     @staticmethod
     def _apply_overtime_stress(session: CachedScenario, workpack: Workpack) -> None:
-        """Apply stress from overtime to all team members."""
+        """
+        Apply stress increase to team members due to overtime work.
+        Possible values from workpack.overtime are
+        -1 (Leave early)
+        0 (No overtime)
+        1 (Encourage Overtime)
+        2 (Enforce Overtime)
+
+        Args:
+            session (CachedScenario): The current cached scenario containing team members.
+            workpack (Workpack): The workpack containing overtime information.
+        """
         for member in session.members:
             stress_increase = (
                 workpack.overtime * session.scenario.config.stress_overtime_increase
