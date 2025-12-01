@@ -15,9 +15,14 @@ Die SoftDSim ist eine Django-basierte Web-Anwendung zur Simulation von Projektma
 Das Projekt kann am einfachsten mit Docker aufgesetzt werden. Dazu wird ein Docker-Compose-File mitgeliefert, welches die notwendigen Services (Backend, Frontend, Datenbank) konfiguriert und startet.
 Siehe dazu die [Docker-Dokumentation](https://softdsim-docs.readthedocs.io/en/latest/documentation/docker_deployment.html).
 
-TLDR:
+TLDR, wenn alles gestartet werden soll:
 ```bash
 docker compose -f docker/docker-compose.yml up -d
+```
+
+TLDR, wenn nur die Datenbank gestartet werden soll:
+```bash
+docker compose -f docker/docker-compose.yml up -d maria_application_db mongo_template_db
 ```
 
 ### Backend & Datenbank
@@ -27,20 +32,3 @@ Siehe dazu die [README-Datei](backend/README.md) im Ordner `backend/`.
 ### Frontend
 
 Siehe dazu die [README-Datei](frontend/README.md) im Ordner `frontend/`.
-
-
-### Erstellen eines Scenarios
-
-Um ein Scenario zu erstellen, muss dieses in `app/scripts/scenarios/` als eine `.yml` Datei definiert sein. Dann kann mit dem Befehl:
-
-```bash
-python manage.py runscript scenario_studio -v2 --script-args <name-der-datei>.yml
-```
-
-das Sceanrio erstellt werden. Würde also die Datei `app/scripts/scenarios/test_sc.yml`, eine Scenario-Definition enthählten (siehe Doku), könnte mit dem Befehl:
-
-```bash
-python manage.py runscript scenario_studio -v2 --script-args test_sc.yml
-```
-
-dieses erstellt werden.
