@@ -25,7 +25,7 @@ def calc_scores(scenario: UserScenario, tasks: CachedTasks) -> dict:
 
     template_scenario = scenario.template
 
-    if hasattr(template_scenario, 'question_collections'):
+    if hasattr(template_scenario, "question_collections"):
         question_collections = template_scenario.question_collections.all()
         for question_collection in question_collections:
             questions = question_collection.questions.all()
@@ -35,13 +35,24 @@ def calc_scores(scenario: UserScenario, tasks: CachedTasks) -> dict:
                     if answer.points > 0:
                         total_positive_points += answer.points
 
+    # Use configured score limits
+    total_limits = score.quality_limit + score.time_limit + score.budget_limit
+
+    raw_total = quality_score + time_score + budget_score + scenario.question_points
+    denom = (
+        total_limits + total_positive_points
+        if (total_limits + total_positive_points) > 0
+        else 1
+    )
+    total_percentage = (raw_total / denom) * 100
+
     return {
         "quality_score": quality_score,
         "time_score": time_score,
         "budget_score": budget_score,
         "question_score": scenario.question_points,
-        "total_score" : ((quality_score + time_score + budget_score + scenario.question_points) /(300 + total_positive_points))*100
-        ,
+        # round to nearest integer before persisting
+        "total_score": int(round(total_percentage)),
     }
 
 
@@ -51,7 +62,7 @@ def calc_time_score(actual_time, scheduled_time, limit, p) -> int:
     if actual_time <= scheduled_time:
         return limit
     exceed_ratio = ((actual_time / scheduled_time) - 1) * 100
-    return max(0, int(100 - exceed_ratio ** p)) * limit / 100
+    return max(0, int(100 - exceed_ratio**p)) * limit / 100
 
 
 def calc_budget_score(cost, budget, limit, p) -> int:
@@ -60,7 +71,7 @@ def calc_budget_score(cost, budget, limit, p) -> int:
     if cost <= budget:
         return 1 * limit
     exceed_ratio = ((cost / budget) - 1) * 100
-    return max(0, int(100 - exceed_ratio ** p)) * limit / 100
+    return max(0, int(100 - exceed_ratio**p)) * limit / 100
 
 
 def calc_quality_score(tasks, err, limit, k) -> int:
