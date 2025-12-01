@@ -15,17 +15,17 @@ from app.models.user_scenario import UserScenario
 from app.src.util.util import probability
 
 from typing import TYPE_CHECKING
+
 if TYPE_CHECKING:
     from app.cache.scenario import CachedScenario
 
 # Debug mode flag
 from softDsim.settings import DEBUG_MODE, DEBUG_DIRECTORY
+
 if DEBUG_MODE:
     import csv
     import os
     import datetime
-    
-    
 
 
 class Team(models.Model):
@@ -170,7 +170,7 @@ class Team(models.Model):
         Returns:
             float: A value between 0.0 and 1.0 representing management skill
         """
-        
+
         # TODO: reenable checks, because in intial start there are no members yet
         # api endpoint /sim/next is used before members are created
         # and this causes errors. Needs to be fixed properly.
@@ -179,7 +179,7 @@ class Team(models.Model):
         #     return 0.0  # No members, no management skill
 
         # members = session.members.all()
-        
+
         # Support both Django QuerySet (has exists()/all()) and plain lists/iterables.
         if session is None or not hasattr(session, "members"):
             return 0.0
@@ -321,7 +321,7 @@ class Team(models.Model):
         # TODO: reenable checks, because in intial start there are no members yet
         # api endpoint /sim/next is used before members are created
         # and this causes errors. Needs to be fixed properly.
-        
+
         # if members is None:
         #     raise TypeError("Attribute members is required")
         # if not members:
@@ -634,7 +634,11 @@ class Team(models.Model):
                                 getattr(session.scenario.state, "day", ""),
                                 getattr(member, "id", ""),
                                 str(member),
-                                getattr(member.skill_type, "name", "") if member.skill_type else "",
+                                (
+                                    getattr(member.skill_type, "name", "")
+                                    if member.skill_type
+                                    else ""
+                                ),
                                 action,
                                 getattr(task, "id", ""),
                                 getattr(task, "difficulty", ""),
@@ -672,6 +676,14 @@ class Team(models.Model):
                     task.unit_tested = True
                     tasks_processed[member.id] += 1
                     capacity -= 1
+
+                    # Increase stress if member introduced a bug
+                    if task.bug:
+                        stress_increase = session.scenario.config.stress_error_increase
+                        member.stress = min(
+                            1.0,
+                            member.stress + stress_increase,
+                        )
 
                     if DEBUG_MODE:
                         _log_task_action(member, task, "unit_test")
@@ -725,14 +737,6 @@ class Team(models.Model):
                     member.familiar_tasks += 1
                     tasks_processed[member.id] += 1
 
-                    # Increase stress if member introduced a bug
-                    if task.bug:
-                        stress_increase = session.scenario.config.stress_error_increase
-                        member.stress = min(
-                            1.0,
-                            member.stress + stress_increase,
-                        )
-
                     if DEBUG_MODE:
                         _log_task_action(member, task, "done")
 
@@ -740,8 +744,6 @@ class Team(models.Model):
 
             # Update member familiarity after completing tasks
             member.calculate_familiarity(len(tasks.solved()))
-            
-            
 
 
 class SkillTypeInfo(models.Model):
@@ -1101,10 +1103,10 @@ class Member(models.Model):
 
         # Handle different randomness settings
         randomness = session.scenario.config.randomness
-        
-        return_value = (0, 0) 
 
-        if randomness == "none":    # Deterministic mode - no randomness
+        return_value = (0, 0)
+
+        if randomness == "none":  # Deterministic mode - no randomness
             calc_capacity_rounded = round(mu * self.TASK_SCALING_FACTOR)
             return_value = int(calc_capacity_rounded), 0
             return return_value
@@ -1112,7 +1114,9 @@ class Member(models.Model):
         # Generate a random value from Poisson distribution
         poisson_value = np.random.poisson(mu)
 
-        if randomness == "semi":    # Semi-random mode - average of random and deterministic
+        if (
+            randomness == "semi"
+        ):  # Semi-random mode - average of random and deterministic
             avg_value = np.mean([poisson_value, mu])
             calc_capacity_rounded = round(avg_value * self.TASK_SCALING_FACTOR)
             return_value = int(calc_capacity_rounded), poisson_value
@@ -1121,23 +1125,23 @@ class Member(models.Model):
         # Fully random mode
         calc_capacity_rounded = round(poisson_value * self.TASK_SCALING_FACTOR)
         return_value = int(calc_capacity_rounded), poisson_value
-        
+
         if DEBUG_MODE:
             """
             ----------------------------- Debug Logging -----------------------------
             Log to CSV for analysis of capacity distribution statistics
             """
-            
+
             output_dir = DEBUG_DIRECTORY
-            
+
             try:
                 output_dir.mkdir(parents=True, exist_ok=True)
             except Exception as e:
                 print(f"Failed to create output directory {output_dir}: {e}")
-            
+
             local_filename = output_dir / f"capacity_calc_stats.csv"
             write_header = not os.path.exists(local_filename)
-            
+
             # Compute the next row counter by counting existing lines (header included).
             # Could be a bottle neck, maybe rewrite that in future with a better method.
             if os.path.exists(local_filename):
@@ -1155,7 +1159,7 @@ class Member(models.Model):
                 writer = csv.writer(csvfile)
                 if write_header:
                     writer.writerow(
-                        [   
+                        [
                             "",
                             "timestamp",
                             "hours",
@@ -1175,14 +1179,15 @@ class Member(models.Model):
                         float(mu),
                         int(poisson_value),
                         int(return_value[0]),
-                        float((poisson_value * self.TASK_SCALING_FACTOR) - return_value[0]),
+                        float(
+                            (poisson_value * self.TASK_SCALING_FACTOR) - return_value[0]
+                        ),
                         int(poisson_value * self.TASK_SCALING_FACTOR),
                         float(poisson_value * self.TASK_SCALING_FACTOR),
                     ]
                 )
-    
+
         return return_value
-    
 
     def solve_task(self, task: Task) -> float:
         """
