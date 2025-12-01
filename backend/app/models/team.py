@@ -446,7 +446,8 @@ class Team(models.Model):
         3. Conducts scheduled meetings
         4. Performs training sessions if scheduled
         5. Applies overtime stress to team members
-        6. Allocates remaining time to task work
+        6. Applies solo worker stress penalty (if only one team member)
+        7. Allocates remaining time to task work
 
         Args:
             session: The cached scenario containing team members and tasks
@@ -483,6 +484,9 @@ class Team(models.Model):
 
         # Apply overtime stress to team members
         self._apply_overtime_stress(session, workpack)
+
+        # Apply solo worker stress penalty (working alone increases stress)
+        self._apply_solo_worker_stress(session)
 
         # 3. Allocate remaining time to task work
         self.task_work(session, remaining_work_hours, workpack)
@@ -563,6 +567,21 @@ class Team(models.Model):
                 workpack.overtime * session.scenario.config.stress_overtime_increase
             )
             member.stress = min(1, member.stress + stress_increase)
+
+    @staticmethod
+    def _apply_solo_worker_stress(session: CachedScenario) -> None:
+        """Apply additional stress for members working alone (no team support).
+
+        Working alone without team support increases stress faster, which
+        negatively affects efficiency. This penalty applies when there is
+        only one team member.
+        """
+        # Solo worker stress penalty factor
+        SOLO_STRESS_INCREASE = 0.05
+
+        if len(session.members) == 1:
+            for member in session.members:
+                member.stress = min(1.0, member.stress + SOLO_STRESS_INCREASE)
 
     def task_work(self, session: CachedScenario, hours: int, workpack: Workpack):
         """
@@ -1017,13 +1036,12 @@ class Member(models.Model):
     @property
     def efficiency(self) -> float:
         """
-        Calculate the efficiency of the member based on their attributes and team size.
+        Calculate the efficiency of the member based on their attributes.
 
         The efficiency is calculated from:
         - Familiarity with tasks
         - Current motivation level
         - Stress level (with 0.2 being the optimal stress level)
-        - Team size (teams with more than 3 members get a 10% boost)
 
         Returns:
             float: Efficiency value between 0.0 and 1.0
@@ -1037,14 +1055,7 @@ class Member(models.Model):
             self.familiarity + self.motivation + optimal_stress_contribution
         ) / 3
 
-        # Get team size and apply team size bonus if applicable
-        team_size = self.team.members.count()
-
-        if team_size > 3:
-            # Apply a 10% bonus for larger teams, capped at 1.0
-            return min(base_efficiency * 1.1, 1.0)
-        else:
-            return base_efficiency
+        return base_efficiency
 
     def calculate_familiarity(self, solved_tasks: int) -> float:
         """
