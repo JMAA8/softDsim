@@ -1,4 +1,5 @@
 import logging
+from random import random
 
 from django.core.exceptions import ObjectDoesNotExist
 from custom_user.models import User
@@ -64,7 +65,9 @@ class StartUserScenarioView(APIView):
         try:
             # Create UserScenario
             user_scenario = UserScenario(
-                user=request.user, template=template, config=config,
+                user=request.user,
+                template=template,
+                config=config,
             )
             user_scenario.start_datetime = datetime.now(timezone.utc)
             user_scenario.save()
@@ -91,8 +94,10 @@ class StartUserScenarioView(APIView):
             team.save()
 
             serializer = UserScenarioSerializer(user_scenario)
+
             # Create Tasks
-            tasks = [  # easy
+            tasks = []
+            tasks += [  # easy
                 Task(difficulty=1, user_scenario=user_scenario)
                 for _ in range(template.management_goal.easy_tasks)
             ]
@@ -104,8 +109,13 @@ class StartUserScenarioView(APIView):
                 Task(difficulty=3, user_scenario=user_scenario)
                 for _ in range(template.management_goal.hard_tasks)
             ]
+
+            # Randomize task order
+            random.shuffle(tasks)
+
             # Add all tasks to database in a single insert
             Task.objects.bulk_create(tasks)
+
         except Exception as e:
             msg = f"'{e.__class__.__name__}' occurred when creating user scenario"
             logging.error(msg)
@@ -211,7 +221,8 @@ class AdjustMemberView(APIView):
                 msg = f"Member with id {id} deleted."
                 logging.info(msg)
                 return Response(
-                    data={"status": "success", "data": msg}, status=status.HTTP_200_OK,
+                    data={"status": "success", "data": msg},
+                    status=status.HTTP_200_OK,
                 )
             else:
                 msg = f"Member {id} does not belong to a team in user-scenario {scenario.id}"
