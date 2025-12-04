@@ -21,7 +21,6 @@ def write_history(scenario, request: ScenarioRequest, response_type):
             step_counter=scenario.state.step_counter,
             day=scenario.state.day,
             cost=scenario.state.cost,
-            model=scenario.model,
             **get_tasks_status_detailed(scenario.id),
         )
         # Save history entry to DB

@@ -127,11 +127,6 @@ class ResultResponse(ScenarioResponse):
     randomness: str
 
 
-class ModelSelectionResponse(ScenarioResponse):
-    type: str = "MODEL"
-    models: List[str]
-
-
 class EventResponse(ScenarioResponse):
     type: str = "EVENT"
     event_text: str

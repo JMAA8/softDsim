@@ -32,7 +32,6 @@ class History(models.Model):
     question_collection = models.ForeignKey(
         QuestionCollection, on_delete=models.SET_NULL, blank=True, null=True
     )
-    # questions = List[HistoryQuestion]
 
     # Simulation Fragment
     bugfix = models.BooleanField(blank=True, null=True)
@@ -43,12 +42,3 @@ class History(models.Model):
     salary = models.PositiveSmallIntegerField(blank=True, null=True)
     overtime = models.PositiveSmallIntegerField(blank=True, null=True)
     days = models.PositiveSmallIntegerField(blank=True, null=True)
-
-    # Members
-    # members = List[HistoryMemberStatus]
-    # memberChanges = List[HistoryMembersChange]
-
-    # Model Selection
-    model = models.TextField(max_length=64, null=True, blank=True)
-
-    # Event (ToDo)

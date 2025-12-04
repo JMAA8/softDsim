@@ -6,15 +6,12 @@ from pydantic import BaseModel
 
 from app.cache.scenario import CachedScenario
 from app.models.event import Event
-from app.models.model_selection import ModelSelection
 from app.models.question_collection import QuestionCollection
 from app.models.simulation_fragment import SimulationFragment
 from app.models.task import Task
 from app.models.team import Member
 from app.models.user_scenario import EventStatus
 from history.models.result import Result
-from app.models.user_scenario import UserScenario
-from app.models.template_scenario import TemplateScenario
 
 
 class EventEffectDTO(BaseModel):
@@ -35,7 +32,7 @@ def find_next_scenario_component(session: CachedScenario):
         scenario.ended = True
 
     # add all components here
-    components = [QuestionCollection, SimulationFragment, ModelSelection]
+    components = [QuestionCollection, SimulationFragment]
     query = dict(
         index=scenario.state.component_counter,
         template_scenario_id=scenario.template_id,
@@ -85,42 +82,17 @@ def end_of_fragment(session: CachedScenario) -> bool:
     elif end_type == "tasks_done":
         limit = len(session.tasks.done())
 
-    if (
-        fragment.simulation_end.limit_type == "ge"
-        and limit >= int(fragment.simulation_end.limit)
+    if fragment.simulation_end.limit_type == "ge" and limit >= int(
+        fragment.simulation_end.limit
     ):
         return True
 
-    if (
-        fragment.simulation_end.limit_type == "le"
-        and limit <= int(fragment.simulation_end.limit)
+    if fragment.simulation_end.limit_type == "le" and limit <= int(
+        fragment.simulation_end.limit
     ):
         return True
 
     return False
-
-    # end_types = ["tasks_done", "motivation", "duration", "stress", "budget"]
-    #
-    # end_condition = {
-    #     "tasks_done": tasks_done_end,
-    #     "motivation": is_end,
-    #     "duration": is_end,
-    #     "stress": is_end,
-    #     "budget": is_end,
-    # }
-    #
-    # end_condition[fragment.simulation_end.type.lower()](
-    #     scenario, fragment, fragment.simulation_end.type.lower()
-    # )
-
-    # for end_type in end_types:
-    #     if fragment.simulation_end.type.lower() == end_type:
-    #         if fragment.simulation_end.limit_type == "ge":
-    #             if len(tasks_done) >= fragment.simulation_end.limit:
-    #                 return True
-    #             else:
-    #                 return False
-    #         # elif fragment.simulation_end.limit_type == "le":
 
 
 def end_of_simulation(session: CachedScenario) -> bool:
@@ -152,16 +124,9 @@ class WorkpackStatus:
         modulo = workpack.meetings % days
         for day in range(days):
             if day < modulo:
-                self.meetings_per_day.append(
-                    meetings_per_day_without_modulo + 1)
+                self.meetings_per_day.append(meetings_per_day_without_modulo + 1)
             else:
                 self.meetings_per_day.append(meetings_per_day_without_modulo)
-
-    # def set_remaining_trainings(self, remaining_trainings_today, remaining_work_hours):
-    #     if remaining_trainings_today > remaining_work_hours:
-    #         self.remaining_trainings = remaining_trainings_today - remaining_work_hours
-    #     else:
-    #         self.remaining_trainings = 0
 
 
 def adjust_team_stress(session, event_effect):
@@ -244,7 +209,7 @@ def event_triggered(session: CachedScenario):
         "familiarity": adjust_team_familiarity,
         "tasks": add_tasks,
         "budget": adjust_budget,
-        "duration": adjust_duration
+        "duration": adjust_duration,
     }
 
     # get all events

@@ -6,27 +6,20 @@ from app.dto.request import (
     ScenarioRequest,
     SimulationRequest,
     QuestionRequest,
-    ModelRequest,
     StartRequest,
     EventRequest,
 )
 from app.dto.response import ActionDTO, EffectsDto
-from app.models.user_scenario import UserScenario
 from history.models.history import History
 
 
 def check_indexes(data) -> bool:
     """checks if indexes of template scenario are correct."""
     index_list = []
-    if (
-            "question_collections" in data
-            or "simulation_fragments" in data
-            or "model_selections" in data
-    ):
+    if "question_collections" in data or "simulation_fragments" in data:
         for component_type in [
             "question_collections",
             "simulation_fragments",
-            "model_selections",
         ]:
             for component_data in data.get(component_type):
                 index_list.append(component_data.get("index"))
@@ -47,7 +40,6 @@ def create_correct_request_model(request) -> ScenarioRequest:
     request_types = {
         "SIMULATION": SimulationRequest,
         "QUESTION": QuestionRequest,
-        "MODEL": ModelRequest,
         "START": StartRequest,
         "END": EndRequest,
         "EVENT": EventRequest,
@@ -57,11 +49,6 @@ def create_correct_request_model(request) -> ScenarioRequest:
             a = value(**request.data)
             logging.info(a)
             return a
-
-
-def handle_model_request(req, session: CachedScenario):
-    # TODO: we could implement a check here to see if the model in the request is actually available in the scenario, but the frontend should only diplay the available options anyway
-    UserScenario.objects.filter(id=session.scenario.id).update(model=req.model.upper())
 
 
 def handle_start_request(req, session: CachedScenario):
@@ -116,8 +103,3 @@ def get_effects_from_event(event):
         )
         for e in event.effects.values()
     ]
-
-    value: float
-    easy_tasks: int
-    medium_tasks: int
-    hard_tasks: int

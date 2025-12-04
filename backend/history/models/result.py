@@ -42,12 +42,6 @@ class Result(models.Model):
     # Total Score for category questions (question collections)
     question_score = models.PositiveSmallIntegerField(default=0)
 
-    # Members
-    # Should we score the members status? Happy mambers are worth more points?
-
-    # Model Selection
-    model = models.TextField(max_length=64, default="none")
-
     # Extra values for simulation group
     template_scenario_id = models.PositiveIntegerField(blank=True, null=True)
     template_scenario_name = models.TextField(blank=True, null=True)

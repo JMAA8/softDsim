@@ -2,10 +2,8 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import List
 
 from app.dto.response import (
-    ModelSelectionResponse,
     SimulationResponse,
     QuestionResponse,
     ScenarioResponse,
@@ -16,19 +14,15 @@ from app.exceptions import (
     SimulationException,
     RequestTypeException,
     RequestActionException,
-    RequestTypeMismatchException,
     TooManyMeetingsException,
 )
 from app.models.event import Event
 from app.models.question_collection import QuestionCollection
 from app.models.simulation_fragment import SimulationFragment
-from app.models.model_selection import ModelSelection
 from app.src.util.question_util import get_question_collection, handle_question_answers
 from app.src.util.scenario_util import (
     handle_end_request,
-    handle_model_request,
     handle_start_request,
-    request_type_matches_previous_response_type,
     handle_event_request,
     get_effects_from_event,
 )
@@ -54,8 +48,6 @@ from django.core.exceptions import ObjectDoesNotExist
 from app.src.util.scenario_util import get_actions_from_fragment
 from history.models.result import Result
 from history.util.result import get_result_response, ResultDTO
-
-from history.write import write_history
 
 # This prevents circular imports, but allows type hinting.
 from typing import TYPE_CHECKING
@@ -186,7 +178,6 @@ def continue_simulation(session: CachedScenario, request) -> ScenarioResponse:
     request_handling_mapper = {
         "SIMULATION": simulate,
         "QUESTION": handle_question_answers,
-        "MODEL": handle_model_request,
         "START": handle_start_request,
         "EVENT": handle_event_request,
         "END": handle_end_request,
@@ -253,18 +244,7 @@ def continue_simulation(session: CachedScenario, request) -> ScenarioResponse:
             team=session.scenario.team.stats(session.members),
             text=next_component.text,
         )
-    # 5.3 Check if next component is a Model Selection
-    elif isinstance(next_component, ModelSelection):
-        scenario_response = ModelSelectionResponse(
-            management=session.scenario.get_management_goal_dto(),
-            tasks=get_tasks_status(session),
-            state=get_scenario_state_dto(session.scenario),
-            members=get_member_report(session.members),
-            models=next_component.models(),
-            team=session.scenario.team.stats(session.members),
-            text=next_component.text,
-        )
-    # 5.4 Check if next component is a Result -> Scenario is finished
+    # 5.3 Check if next component is a Result -> Scenario is finished
     elif isinstance(next_component, Result):
         scenario_response = ResultDTO()
         # didn't want to rewrite the whole get_result_response function

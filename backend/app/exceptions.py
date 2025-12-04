@@ -14,7 +14,7 @@ class RequestTypeException(BaseException):
     def __init__(self):
         super().__init__(
             # (maybe add more don't know yet)
-            "Type of request was not specified. Type has to be one of the following: QUESTION, SIMULATION, MODEL_SELECTION"
+            "Type of request was not specified. Type has to be one of the following: QUESTION, SIMULATION"
         )
 
 

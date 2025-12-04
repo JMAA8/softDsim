@@ -11,7 +11,6 @@ class HistoryQuestion(models.Model):
     history = models.ForeignKey(
         History, on_delete=models.CASCADE, related_name="questions"
     )
-    # answers = List[HistoryAnswer]
 
 
 class HistoryAnswer(models.Model):

@@ -6,7 +6,7 @@ from app.exceptions import IndexException
 from app.models.action import Action
 from app.models.answer import Answer
 from app.models.event import Event, EventEffect
-from app.models.model_selection import ModelSelection
+
 from app.models.management_goal import ManagementGoal
 from app.models.question import Question
 from app.models.question_collection import QuestionCollection
@@ -17,7 +17,7 @@ from app.models.template_scenario import TemplateScenario
 from app.serializers.event import EventSerializer
 from app.serializers.management_goal import ManagementGoalSerializer
 from app.serializers.question_collection import QuestionCollectionSerializer
-from app.serializers.model_selection import ModelSelectionSerializer
+
 from app.serializers.score_card import ScoreCardSerializer
 from app.serializers.simulation_fragment import SimulationFragmentSerializer
 from app.src.util.scenario_util import check_indexes
@@ -27,7 +27,6 @@ class TemplateScenarioSerializer(serializers.ModelSerializer):
     management_goal = ManagementGoalSerializer(required=False)
     question_collections = QuestionCollectionSerializer(many=True, required=False)
     simulation_fragments = SimulationFragmentSerializer(many=True, required=False)
-    model_selections = ModelSelectionSerializer(many=True, required=False)
     score_card = ScoreCardSerializer(required=False)
     events = EventSerializer(many=True, required=False)
 
@@ -41,7 +40,6 @@ class TemplateScenarioSerializer(serializers.ModelSerializer):
             "management_goal",
             "question_collections",
             "simulation_fragments",
-            "model_selections",
             "score_card",
             "events",
         )
@@ -55,7 +53,9 @@ class TemplateScenarioSerializer(serializers.ModelSerializer):
 
     def _create_question_collection(self, validated_data, template_scenario):
         if "question_collections" in validated_data:
-            question_collection_data = validated_data.pop("question_collections", []) or []
+            question_collection_data = (
+                validated_data.pop("question_collections", []) or []
+            )
             for question_collection in question_collection_data:
 
                 questions_data = question_collection.pop("questions")
@@ -82,7 +82,9 @@ class TemplateScenarioSerializer(serializers.ModelSerializer):
 
     def _create_simulation_fragment(self, validated_data, template_scenario):
         if "simulation_fragments" in validated_data:
-            simulation_fragments_data = validated_data.pop("simulation_fragments", []) or []
+            simulation_fragments_data = (
+                validated_data.pop("simulation_fragments", []) or []
+            )
             for simulation_fragment_data in simulation_fragments_data:
 
                 action_data = simulation_fragment_data.pop("actions")
@@ -105,15 +107,9 @@ class TemplateScenarioSerializer(serializers.ModelSerializer):
     def _create_score_card(self, validated_data, template_scenario):
         if "score_card" in validated_data:
             score_card_data = validated_data.pop("score_card", {}) or {}
-            ScoreCard.objects.create(template_scenario=template_scenario, **score_card_data)
-
-    def _create_model_selections(self, validated_data, template_scenario):
-        if "model_selections" in validated_data:
-            model_selections_data = validated_data.pop("model_selections", []) or []
-            for model_selection in model_selections_data:
-                ModelSelection.objects.create(
-                    **model_selection, template_scenario=template_scenario
-                )
+            ScoreCard.objects.create(
+                template_scenario=template_scenario, **score_card_data
+            )
 
     def _create_event(self, validated_data, template_scenario):
         if "events" in validated_data:
@@ -157,25 +153,10 @@ class TemplateScenarioSerializer(serializers.ModelSerializer):
         # 4. create score card
         self._create_score_card(validated_data, template_scenario)
 
-        # 5. create model selections
-        self._create_model_selections(validated_data, template_scenario)
-
-        # 6. create event
+        # 5. create event
         self._create_event(validated_data, template_scenario)
 
         return template_scenario
-
-    # def update(self, instance, validated_data):
-    #     """
-    #     This update method deletes the old TemplateScenario and creates a new one (but keeps the old id)
-    #     """
-    #
-    #     instance_id = instance.id
-    #
-    #     instance.delete()
-    #
-    #     new_template_scenario = self.create(validated_data, instance_id)
-    #     return new_template_scenario
 
 
 class ReducedTemplateScenarioSerializer(serializers.ModelSerializer):

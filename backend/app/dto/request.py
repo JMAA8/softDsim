@@ -57,10 +57,6 @@ class QuestionRequest(ScenarioRequest):
     question_collection: QuestionCollectionRequestDTO = None
 
 
-class ModelRequest(ScenarioRequest):
-    model: str
-
-
 class StartRequest(ScenarioRequest):
     """
     Currently StartRequest only needs the fields it inherits from Scenario Request.
